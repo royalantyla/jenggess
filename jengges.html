@@ -1,0 +1,3331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Remi Multiplayer — Online Game with Friends</title>
+<style>
+  :root {
+    --primary: #6366f1;
+    --primary-dark: #4f46e5;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  }
+  
+  * { box-sizing: border-box; }
+  
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--gray-900);
+    line-height: 1.6;
+  }
+  
+  .wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  
+  h1 {
+    margin: 0 0 8px;
+    font-size: 32px;
+    font-weight: 700;
+    color: white;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .sub {
+    color: rgba(255,255,255,0.9);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  
+  .panel {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow-lg);
+    margin-top: 16px;
+  }
+  
+  .players {
+    display: grid;
+    gap: 12px;
+  }
+  
+  .player {
+    background: var(--gray-50);
+    border: 2px solid var(--gray-200);
+    border-radius: 12px;
+    padding: 16px;
+    transition: all 0.2s ease;
+  }
+  
+  .player.active {
+    border-color: var(--primary);
+    background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  }
+  
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  
+  #hand.cards {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 12px;
+    justify-content: center;
+    min-height: 180px;
+    padding: 20px;
+    background: var(--gray-50);
+    border-radius: 12px;
+  }
+  
+  .card {
+    position: relative;
+    width: 80px;
+    height: 110px;
+    padding: 12px;
+    border: 3px solid;
+    border-radius: 12px;
+    background: white;
+    box-shadow: var(--shadow-md);
+    text-align: center;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .card:hover {
+    transform: translateY(-8px) scale(1.05);
+    box-shadow: var(--shadow-lg);
+  }
+  
+  .card.sel {
+    transform: translateY(-12px) scale(1.08);
+    box-shadow: 0 12px 24px rgba(99, 102, 241, 0.3);
+    border-color: var(--primary);
+  }
+  
+  /* Spades - Blue */
+  .card.spades {
+    color: #1e40af;
+    border-color: #3b82f6;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  }
+  .card.spades .suit { color: #2563eb; }
+  
+  /* Hearts - Red */
+  .card.hearts {
+    color: #be123c;
+    border-color: #f43f5e;
+    background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+  }
+  .card.hearts .suit { color: #e11d48; }
+  
+  /* Diamonds - Orange */
+  .card.diamonds {
+    color: #c2410c;
+    border-color: #f97316;
+    background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  }
+  .card.diamonds .suit { color: #ea580c; }
+  
+  /* Clubs - Green */
+  .card.clubs {
+    color: #065f46;
+    border-color: #10b981;
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  }
+  .card.clubs .suit { color: #059669; }
+  
+  .card .rank {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  
+  .card .suit {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  
+  .meld {
+    background: white;
+    border: 2px solid var(--gray-200);
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 12px;
+  }
+  
+  .badge {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: -12px;
+    background: var(--warning);
+    color: white;
+    border-radius: 12px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    box-shadow: var(--shadow);
+  }
+  
+  .wildTag {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 800;
+    box-shadow: var(--shadow);
+  }
+  
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    background: var(--primary);
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: var(--shadow);
+  }
+  
+  .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+    opacity: 0.9;
+  }
+  
+  .btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+  
+  .btn.min {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  
+  .btn.green { background: var(--success); }
+  .btn.gray { background: var(--gray-600); }
+  .btn.red { background: var(--danger); }
+  .btn.amber { background: var(--warning); }
+  
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid var(--gray-200);
+    border-radius: 8px;
+    font-size: 14px;
+    transition: all 0.2s ease;
+  }
+  
+  input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  }
+  
+  textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 10px 12px;
+    border: 2px solid var(--gray-200);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  
+  textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  }
+  
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  
+  .modal {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    min-width: 400px;
+    max-width: 90vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  }
+  
+  .srow {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  
+  .srow.head {
+    font-weight: 700;
+    border-bottom: 2px solid var(--gray-300);
+  }
+  
+  .gridstrip {
+    display: grid;
+    grid-auto-flow: column;
+    column-gap: 10px;
+    align-items: start;
+    overflow-x: auto;
+    padding: 8px 0;
+  }
+  
+  .slot {
+    width: 80px;
+    display: flex;
+    justify-content: center;
+  }
+  
+  .slot button {
+    width: 100%;
+  }
+  
+  .ph {
+    visibility: hidden;
+  }
+  
+  /* Smooth scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: var(--gray-100);
+    border-radius: 4px;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: var(--gray-300);
+    border-radius: 4px;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--gray-400);
+  }
+  
+  /* Animations */
+  @keyframes pulse {
+    0%, 100% { 
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% { 
+      opacity: 0.8;
+      transform: scale(1.02);
+    }
+  }
+  
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  
+  .loading {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  
+  /* Responsive */
+  @media (max-width: 1200px) {
+    #hand.cards {
+      grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      width: 70px;
+      height: 100px;
+    }
+    #game > div {
+      grid-template-columns: 1fr !important;
+    }
+  }
+  
+  @media (max-width: 768px) {
+    .wrap {
+      padding: 12px;
+    }
+    h1 {
+      font-size: 24px;
+    }
+    .sub {
+      font-size: 12px;
+    }
+    #hand.cards {
+      grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+      gap: 8px;
+      padding: 12px;
+    }
+    .card {
+      width: 60px;
+      height: 90px;
+      padding: 8px;
+    }
+    .card .rank {
+      font-size: 14px;
+    }
+    .card .suit {
+      font-size: 24px;
+    }
+    .panel {
+      padding: 16px;
+    }
+    .btn {
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    #mainMenu > div > div,
+    #roomLobby > div > div {
+      grid-template-columns: 1fr !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Remi Multiplayer — Online Game</h1>
+  <div class="sub">2–4 pemain online • Multiplayer real-time • Run angka, Run JQK, Set As</div>
+
+  <!-- Connection Status -->
+  <div id="connectionStatus" style="margin-top:16px;padding:12px 20px;background:rgba(255,255,255,0.95);border-radius:12px;display:none;box-shadow:var(--shadow)">
+    <div style="display:flex;align-items:center;gap:8px;font-size:14px">
+      <span style="width:8px;height:8px;background:var(--success);border-radius:50%;display:inline-block"></span>
+      <span style="font-weight:600;color:var(--gray-700)">Status:</span>
+      <span id="statusText" style="color:var(--gray-600)">Menghubungkan...</span>
+    </div>
+  </div>
+
+  <!-- Main Menu -->
+  <div id="mainMenu" class="panel">
+    <div style="max-width:800px;margin:0 auto">
+      <h2 style="margin:0 0 24px;text-align:center;color:var(--gray-900);font-size:24px">Selamat Datang!</h2>
+      
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+        <!-- Left: Join/Create -->
+        <div>
+          <div style="margin-bottom:20px">
+            <label style="display:block;font-weight:600;color:var(--gray-700);margin-bottom:8px;font-size:14px">Nama Pemain</label>
+            <input id="playerNameInput" type="text" placeholder="Masukkan nama Anda" style="margin-bottom:16px">
+          </div>
+          
+          <button id="createRoomBtn" class="btn green" style="width:100%;padding:14px;font-size:16px;margin-bottom:12px">
+            ➕ Buat Room Baru
+          </button>
+          
+          <div style="text-align:center;margin:16px 0;color:var(--gray-500);font-size:14px">atau</div>
+          
+          <label style="display:block;font-weight:600;color:var(--gray-700);margin-bottom:8px;font-size:14px">Room ID</label>
+          <input id="roomIdInput" type="text" placeholder="Masukkan Room ID" style="margin-bottom:12px;text-transform:uppercase">
+          <button id="joinRoomBtn" class="btn" style="width:100%;padding:14px;font-size:16px">
+            🚪 Gabung Room
+          </button>
+          
+          <button id="reconnectBtn" class="btn amber" style="width:100%;margin-top:12px;display:none;padding:14px">
+            🔄 Reconnect ke Game
+          </button>
+        </div>
+        
+        <!-- Right: Instructions -->
+        <div style="background:var(--gray-50);padding:20px;border-radius:12px">
+          <h3 style="margin:0 0 12px;font-size:16px;color:var(--gray-900)">📖 Cara Bermain</h3>
+          <ol style="margin:0;padding-left:20px;color:var(--gray-700);font-size:14px;line-height:1.8">
+            <li>Masukkan nama Anda</li>
+            <li>Buat room baru atau gabung room teman</li>
+            <li>Tunggu teman bergabung (2-4 pemain)</li>
+            <li>Host klik "Mulai Game"</li>
+            <li>Mainkan secara bergantian</li>
+          </ol>
+          
+          <div style="margin-top:16px;padding:12px;background:white;border-radius:8px;border-left:4px solid var(--primary)">
+            <div style="font-size:13px;color:var(--gray-700)">
+              <strong>💡 Tips:</strong> Bagikan Room ID ke teman untuk bermain bersama!
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Lobby -->
+  <div id="roomLobby" class="panel" style="display:none">
+    <div style="max-width:1000px;margin:0 auto">
+      <div style="text-align:center;margin-bottom:24px">
+        <h2 style="margin:0 0 8px;font-size:24px;color:var(--gray-900)">Room Lobby</h2>
+        <div style="display:inline-block;background:var(--primary);color:white;padding:8px 20px;border-radius:20px;font-size:18px;font-weight:700">
+          Room ID: <span id="currentRoomId"></span>
+        </div>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+        <!-- Left: Players -->
+        <div>
+          <h3 style="margin:0 0 12px;font-size:16px;color:var(--gray-900)">👥 Pemain (2-4)</h3>
+          <div id="playersList" style="margin-bottom:20px"></div>
+          
+          <div id="hostControls" style="display:none">
+            <button id="startGameBtn" class="btn green" style="width:100%;padding:14px;font-size:16px;margin-bottom:12px">
+              🎮 Mulai Game
+            </button>
+          </div>
+          
+          <div id="playerControls">
+            <button id="readyBtn" class="btn" style="width:100%;padding:14px;font-size:16px;margin-bottom:12px">
+              ✓ Siap
+            </button>
+          </div>
+          
+          <button id="leaveRoomBtn" class="btn red" style="width:100%;padding:12px">
+            ← Keluar Room
+          </button>
+        </div>
+        
+        <!-- Right: Chat -->
+        <div>
+          <h3 style="margin:0 0 12px;font-size:16px;color:var(--gray-900)">💬 Chat</h3>
+          <div id="chatMessages" style="height:280px;overflow-y:auto;border:2px solid var(--gray-200);border-radius:12px;padding:12px;background:var(--gray-50);margin-bottom:12px;font-size:14px"></div>
+          <div style="display:flex;gap:8px">
+            <input id="chatInput" type="text" placeholder="Ketik pesan..." style="flex:1">
+            <button id="sendChatBtn" class="btn" style="padding:10px 20px">Kirim</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="game" style="display:none">
+    <!-- Game Layout -->
+    <div style="display:grid;grid-template-columns:300px 1fr;gap:20px;margin-top:20px">
+      
+      <!-- Left Sidebar: Players -->
+      <div>
+        <div class="panel">
+          <h3 style="margin:0 0 12px;font-size:18px;color:var(--gray-900)">Pemain</h3>
+          <div id="players" class="players"></div>
+        </div>
+      </div>
+
+      <!-- Main Game Area -->
+      <div>
+        <!-- Deck & Discard -->
+        <div class="panel">
+          <div style="display:grid;grid-template-columns:200px 1fr;gap:20px">
+            <!-- Deck -->
+            <div style="text-align:center">
+              <div style="color:var(--gray-600);font-size:13px;font-weight:600;margin-bottom:8px">DECK</div>
+              <div id="deckCount" style="font-size:48px;font-weight:800;color:var(--primary);margin:12px 0">52</div>
+              <button id="btnDrawDeck" class="btn green" style="width:100%">Ambil Kartu</button>
+            </div>
+            
+            <!-- Discard Pile -->
+            <div>
+              <div style="color:var(--gray-600);font-size:13px;font-weight:600;margin-bottom:8px">DISCARD PILE (Kartu baru di kiri)</div>
+              <div id="discardStrip" class="gridstrip"></div>
+              <div id="discardCtl" class="gridstrip" style="margin-top:8px"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wild Info & Settings -->
+        <div class="panel" style="margin-top:16px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+            <div>
+              <div style="color:var(--gray-600);font-size:13px;font-weight:600;margin-bottom:8px">KARTU WILD</div>
+              <div style="color:var(--gray-700);font-size:14px;margin-bottom:8px" id="wildTxt"></div>
+              <div id="wildSample" class="cards"></div>
+            </div>
+            <div>
+              <div style="color:var(--gray-600);font-size:13px;font-weight:600;margin-bottom:8px">PENGATURAN</div>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                <input type="checkbox" id="soundEnabled" checked style="width:18px;height:18px;cursor:pointer">
+                <span style="font-size:14px;color:var(--gray-700)">Notifikasi Suara Giliran</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- History -->
+        <div class="panel" style="margin-top:16px">
+          <div style="color:var(--gray-600);font-size:13px;font-weight:600;margin-bottom:8px">HISTORY</div>
+          <textarea id="history" readonly style="height:100px;font-size:12px;line-height:1.4"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Player Hand Section -->
+    <div class="panel" style="margin-top:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h3 style="margin:0;font-size:18px;color:var(--gray-900)" id="handTitle">Kartu Anda</h3>
+        <div style="color:var(--gray-600);font-size:13px">Klik kartu untuk pilih • Drag untuk atur</div>
+      </div>
+      
+      <div id="hand" class="cards"></div>
+      
+      <!-- Action Buttons -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-top:20px">
+        <!-- Discard -->
+        <button class="btn red" id="btnDiscard" style="padding:12px">
+          <div style="font-size:15px;font-weight:700">🗑️ Buang Kartu</div>
+          <div style="font-size:11px;opacity:0.9;margin-top:2px">Pilih 1 kartu</div>
+        </button>
+        
+        <!-- Meld Actions -->
+        <button class="btn" id="btnRunNum" style="padding:12px">
+          <div style="font-size:15px;font-weight:700">📊 Run Angka</div>
+          <div style="font-size:11px;opacity:0.9;margin-top:2px">3-6 kartu berurutan</div>
+        </button>
+        
+        <button class="btn" id="btnRunJQK" style="padding:12px">
+          <div style="font-size:15px;font-weight:700">👑 Run J-Q-K</div>
+          <div style="font-size:11px;opacity:0.9;margin-top:2px">J, Q, K suit sama</div>
+        </button>
+        
+        <button class="btn gray" id="btnSetA" style="padding:12px">
+          <div style="font-size:15px;font-weight:700">🎯 Set As</div>
+          <div style="font-size:11px;opacity:0.9;margin-top:2px">3-4 As berbeda</div>
+        </button>
+        
+        <!-- Sort -->
+        <button class="btn" id="btnSortSuit" style="padding:12px;background:var(--gray-600)">
+          <div style="font-size:15px;font-weight:700">🔄 Sort Suit</div>
+          <div style="font-size:11px;opacity:0.9;margin-top:2px">Urutkan per suit</div>
+        </button>
+        
+        <button class="btn" id="btnSortRank" style="padding:12px;background:var(--gray-600)">
+          <div style="font-size:15px;font-weight:700">🔢 Sort Rank</div>
+          <div style="font-size:11px;opacity:0.9;margin-top:2px">Urutkan per angka</div>
+        </button>
+        
+        <button class="btn gray" id="btnResetSel" style="padding:12px">
+          <div style="font-size:15px;font-weight:700">↩️ Reset</div>
+          <div style="font-size:11px;opacity:0.9;margin-top:2px">Batal pilihan</div>
+        </button>
+      </div>
+      
+      <!-- Status/Hint -->
+      <div id="hint" style="margin-top:16px;padding:16px;background:var(--gray-50);border-radius:12px;text-align:center;font-weight:600;color:var(--primary);min-height:20px;font-size:16px;transition:all 0.3s ease"></div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" class="overlay">
+  <div class="modal">
+    <div style="text-align:center;margin-bottom:20px">
+      <h2 style="margin:0 0 8px;font-size:28px;color:var(--gray-900)">🎉 Ronde Selesai!</h2>
+      <div id="roundInfo" style="color:var(--gray-600);font-size:14px"></div>
+    </div>
+    
+    <div id="scoreRows" style="background:var(--gray-50);padding:16px;border-radius:12px">
+      <div class="srow head" style="background:white;padding:12px;border-radius:8px;margin-bottom:8px">
+        <div style="font-size:14px">Pemain</div>
+        <div style="font-size:14px">Skor Ronde</div>
+        <div style="font-size:14px">Total</div>
+      </div>
+    </div>
+    
+    <div style="display:flex;gap:12px;margin-top:20px;justify-content:center">
+      <button id="btnResetSeries" class="btn gray" style="padding:12px 24px">
+        🔄 Reset Skor
+      </button>
+      <button id="btnNextRound" class="btn green" style="padding:12px 24px">
+        ▶️ Lanjut Ronde
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(function(){
+const SUITS=['♠','♥','♦','♣'];
+const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const isRed = s => (s==='♥'||s==='♦');
+const isNum = r => (r!=='J'&&r!=='Q'&&r!=='K'&&r!=='A');
+const r2n = r => isNum(r) ? parseInt(r,10) : ({J:11,Q:12,K:13,A:14}[r]);
+let NEXT=1; const uid=()=>NEXT++;
+const mkDeck=()=>{const a=[];for(const s of SUITS)for(const r of RANKS)a.push({id:uid(),rank:r,suit:s});return a;}
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+// Multiplayer variables
+let socket = null;
+let currentRoomId = null;
+let currentPlayerId = null;
+let isHost = false;
+let isReady = false;
+let roomPlayers = [];
+let isMultiplayer = false;
+let heartbeatInterval = null;
+let myPlayerIndex = 0;
+
+let WILD_RANK='7';
+const isWildCard = c => c.rank===WILD_RANK;
+function baseValue(c){ if(isWildCard(c)) return 25; if(isNum(c.rank)) return 5; if(c.rank==='A') return 15; return 10; }
+
+let players=[], deck=[], discard=[], cur=0;
+let hasDrawn=false, mustUseDiscard=false;
+let drawnIds={}, drawnOwnerMap={}, usedDiscardInRun=false;
+let usedDrawnForClose=[]; // {owner, rank}
+let lastUsedDrawnId=null, lastUsedDrawnRank=null;
+let closingDiscardRank=null;
+let lastDrawFromDiscard=false, roundOver=false;
+let deckEndPending=false;
+let HUMAN_IDX=0, totalScores=[], roundNo=1, numPlayers=2;
+let selected={};
+let actionBusy=false;
+
+// Reconnection and game state persistence
+let savedGameState = null;
+let savedPlayerName = null;
+let savedTurnOrder = null;
+
+// Audio for turn notification
+let turnNotificationAudio = null;
+
+// Turn timer (15 detik dengan auto-play)
+let turnTimerId=null, turnDeadline=0;
+function clearTurnTimer(){ 
+  if(turnTimerId){ clearInterval(turnTimerId); turnTimerId=null; } 
+}
+
+function startTurnTimer(){
+  clearTurnTimer();
+  turnDeadline = Date.now() + 15000; // 15 detik
+  const h=document.getElementById('hint');
+  
+  function tick(){
+    const ms = Math.max(0, turnDeadline - Date.now());
+    const sec = Math.ceil(ms/1000);
+    const progress = (ms / 15000) * 100; // Percentage remaining
+    
+    if(h && !roundOver) {
+      const playerIndex = isMultiplayer ? myPlayerIndex : HUMAN_IDX;
+      if(cur === playerIndex) {
+        // Warning color when time is running out
+        let bgColor, textColor, icon;
+        if(sec <= 5) {
+          bgColor = 'linear-gradient(135deg, #fee2e2 0%, #fecaca 100%)';
+          textColor = 'var(--danger)';
+          icon = '⏰';
+          h.style.animation = 'pulse 0.5s ease-in-out infinite';
+        } else if(sec <= 10) {
+          bgColor = 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)';
+          textColor = 'var(--warning)';
+          icon = '⏱️';
+          h.style.animation = 'none';
+        } else {
+          bgColor = 'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%)';
+          textColor = 'var(--primary)';
+          icon = '⏱️';
+          h.style.animation = 'none';
+        }
+        
+        h.style.background = bgColor;
+        h.style.color = textColor;
+        h.style.fontWeight = '700';
+        h.style.position = 'relative';
+        h.style.overflow = 'hidden';
+        
+        // Progress bar
+        h.innerHTML = `
+          <div style="position:absolute;top:0;left:0;height:100%;width:${progress}%;background:rgba(255,255,255,0.3);transition:width 0.1s linear;border-radius:12px"></div>
+          <div style="position:relative;z-index:1">${icon} WAKTU TERSISA: ${sec} DETIK</div>
+        `;
+      }
+    }
+    if(ms<=0){ 
+      clearInterval(turnTimerId); 
+      turnTimerId = null;
+      onTurnTimeout(); 
+    }
+  }
+  turnTimerId = setInterval(tick, 100); // Update lebih sering untuk smooth countdown
+  tick();
+}
+
+async function onTurnTimeout(){
+  if(roundOver) return;
+  
+  const playerIndex = isMultiplayer ? myPlayerIndex : HUMAN_IDX;
+  const me = curPl();
+  
+  if(cur !== playerIndex) return;
+  
+  logh(me.name + ' timeout! Sistem mengambil alih...');
+  
+  // AUTO-PLAY: Sistem memilih aksi terbaik
+  await autoPlayBestMove();
+}
+
+// AUTO-PLAY: Fungsi untuk memilih dan melakukan aksi terbaik secara otomatis
+async function autoPlayBestMove() {
+  const me = curPl();
+  if(!me || roundOver) return;
+  
+  // Step 1: Draw card if not drawn yet
+  if(!hasDrawn) {
+    // Cek apakah ada kartu bagus di discard
+    const bestDiscardOption = evaluateBestDiscardTake(me);
+    
+    if(bestDiscardOption > 0) {
+      // Ambil dari discard jika ada yang bagus
+      takeDiscard(bestDiscardOption);
+      logh(me.name + ' (AUTO) ambil ' + bestDiscardOption + ' kartu dari Discard');
+    } else if(deck.length) {
+      // Ambil dari deck
+      drawDeck();
+      logh(me.name + ' (AUTO) ambil dari Deck');
+    }
+    
+    // Wait a bit for visual feedback
+    await new Promise(r => setTimeout(r, 500));
+  }
+  
+  // Step 2: Try to meld as many cards as possible
+  let meldCount = 0;
+  let maxMelds = 3; // Maksimal 3 meld per turn untuk efisiensi
+  
+  while(meldCount < maxMelds) {
+    const bestMeld = findBestMeld(me.hand);
+    if(!bestMeld) break;
+    
+    // Validate meld rules
+    const calonSisa = me.hand.length - bestMeld.cards.length;
+    
+    // Jangan meld jika akan habis kartu dan ambil dari deck
+    if(calonSisa === 0 && !lastDrawFromDiscard) break;
+    
+    // Jangan meld jika sisa < 2 dan ambil dari deck
+    if(!lastDrawFromDiscard && calonSisa < 2) break;
+    
+    // Jangan meld jika akan habis dan ambil dari discard (harus buang dulu)
+    if(lastDrawFromDiscard && calonSisa === 0) break;
+    
+    // Perform meld
+    const success = tryMeld(bestMeld.type, bestMeld.cards);
+    if(success) {
+      meldCount++;
+      logh(me.name + ' (AUTO) meld: ' + bestMeld.type);
+      await new Promise(r => setTimeout(r, 300));
+    } else {
+      break;
+    }
+  }
+  
+  // Step 3: Discard worst card
+  if(me.hand.length > 0) {
+    const worstCard = findWorstCard(me.hand, me.hasMelded);
+    if(worstCard) {
+      selected = {};
+      selected[worstCard.id] = 1;
+      discardSel();
+      logh(me.name + ' (AUTO) buang ' + worstCard.rank + worstCard.suit);
+    }
+  }
+}
+
+// Evaluasi apakah ada kartu bagus di discard untuk diambil
+function evaluateBestDiscardTake(player) {
+  const t1 = discard.slice(-1).map(e => e.card);
+  const t2 = discard.slice(-2).map(e => e.card);
+  const t3 = discard.slice(-3).map(e => e.card);
+  const opts = [[3, t3], [2, t2], [1, t1]];
+  
+  const handSet = new Set(player.hand.map(c => c.id));
+  const allowAce = !!player.hasMelded;
+  
+  // Coba dari yang paling banyak dulu
+  for(const [n, arr] of opts) {
+    if(arr.length === n) {
+      const reqIds = arr.map(c => c.id);
+      const pool = player.hand.concat(arr);
+      
+      // Cek fitur khusus As
+      const specialAceCase = !player.hasMelded && canTakeAceForSpecialCase(player.hand, arr);
+      
+      if(existsNumberRunUsing(reqIds, pool, handSet, allowAce || specialAceCase)) {
+        return n;
+      }
+    }
+  }
+  
+  return 0; // Tidak ada yang bagus
+}
+
+// Cari meld terbaik dari hand
+function findBestMeld(hand) {
+  // Priority: Number runs (longest first) > JQK runs > Ace sets
+  
+  // Try number runs (6 to 3 cards)
+  for(let L = 6; L >= 3; L--) {
+    const combinations = combos(hand, L, L);
+    for(const combo of combinations) {
+      const meld = numberRun(combo);
+      if(meld) {
+        return { type: 'number', cards: combo, meld: meld };
+      }
+    }
+  }
+  
+  // Try JQK runs
+  const jqkCombos = combos(hand, 3, 3);
+  for(const combo of jqkCombos) {
+    const meld = isJQKRun(combo);
+    if(meld) {
+      return { type: 'jqk', cards: combo, meld: meld };
+    }
+  }
+  
+  // Try Ace sets (4 to 3 cards)
+  const aces = hand.filter(c => c.rank === 'A');
+  if(aces.length >= 3) {
+    for(let L = Math.min(4, aces.length); L >= 3; L--) {
+      const aceCombos = combos(aces, L, L);
+      for(const combo of aceCombos) {
+        const meld = isAceSet(combo);
+        if(meld) {
+          return { type: 'aces', cards: combo, meld: meld };
+        }
+      }
+    }
+  }
+  
+  return null;
+}
+
+// Cari kartu terburuk untuk dibuang
+function findWorstCard(hand, hasMelded) {
+  // Filter kartu yang tidak bisa di-meld
+  const nonMeldable = hand.filter(c => !isWildCard(c) && !canCardBeInAnyMeld(c, hand));
+  
+  if(nonMeldable.length > 0) {
+    // Buang kartu dengan nilai terendah yang tidak bisa di-meld
+    nonMeldable.sort((a, b) => {
+      // Jangan buang As jika belum meld
+      if(a.rank === 'A' && !hasMelded) return 1;
+      if(b.rank === 'A' && !hasMelded) return -1;
+      return baseValue(a) - baseValue(b);
+    });
+    return nonMeldable[0];
+  }
+  
+  // Jika semua bisa di-meld, buang yang nilai paling rendah
+  const sortedHand = hand.slice().filter(c => !isWildCard(c)).sort((a, b) => {
+    // Jangan buang As jika belum meld
+    if(a.rank === 'A' && !hasMelded) return 1;
+    if(b.rank === 'A' && !hasMelded) return -1;
+    return baseValue(a) - baseValue(b);
+  });
+  
+  return sortedHand[0] || hand[0];
+}
+
+// Helper: Cek apakah kartu bisa masuk ke meld apapun
+function canCardBeInAnyMeld(card, hand) {
+  const others = hand.filter(c => c.id !== card.id);
+  const pool = [card].concat(others);
+  const n = pool.length;
+  
+  // Try number runs
+  for(let L = 3; L <= Math.min(6, n); L++) {
+    function bt(st, pick) {
+      if(pick.length === L) {
+        if(!pick.includes(0)) return false;
+        const combo = pick.map(i => pool[i]);
+        return !!numberRun(combo);
+      }
+      for(let t = st; t < n; t++) {
+        if(bt(t + 1, pick.concat([t]))) return true;
+      }
+      return false;
+    }
+    if(bt(0, [])) return true;
+  }
+  
+  // Try JQK runs
+  if(['J', 'Q', 'K'].includes(card.rank)) {
+    function bt2(st, p) {
+      if(p.length === 3) {
+        if(!p.includes(0)) return false;
+        const combo = p.map(i => pool[i]);
+        return !!isJQKRun(combo);
+      }
+      for(let t = st; t < n; t++) {
+        if(bt2(t + 1, p.concat([t]))) return true;
+      }
+      return false;
+    }
+    if(bt2(0, [])) return true;
+  }
+  
+  // Try Ace sets
+  if(card.rank === 'A') {
+    const aces = hand.filter(c => c.rank === 'A');
+    if(aces.length >= 2) return true;
+  }
+  
+  return false;
+}
+
+
+// Function to play turn notification sound (only for current player)
+function playTurnNotificationSound() {
+  // Only play sound if it's current player's turn
+  const playerIndex = isMultiplayer ? myPlayerIndex : HUMAN_IDX;
+  if (cur !== playerIndex) {
+    return; // Not current player's turn
+  }
+  
+  // Check if sound is enabled
+  const soundEnabled = document.getElementById('soundEnabled');
+  if (soundEnabled && !soundEnabled.checked) {
+    return; // Sound is disabled
+  }
+  
+  try {
+    // Initialize audio if not already done
+    if (!turnNotificationAudio) {
+      turnNotificationAudio = new Audio('notif turn.opus');
+      turnNotificationAudio.volume = 0.7; // Set volume to 70%
+      turnNotificationAudio.preload = 'auto'; // Preload audio for better performance
+    }
+    
+    // Reset audio to beginning and play
+    turnNotificationAudio.currentTime = 0;
+    turnNotificationAudio.play().catch(error => {
+      console.log('Audio play failed:', error);
+      // Try to reinitialize audio on error
+      turnNotificationAudio = null;
+    });
+  } catch (error) {
+    console.log('Error playing turn notification sound:', error);
+    // Reset audio object on error
+    turnNotificationAudio = null;
+  }
+}
+
+const MSG = {
+  aceFromDiscardRequiresPriorMeld: 'Set As dari buangan hanya boleh jika kamu sudah pernah MELD sebelumnya. TOLOL',
+  discardMustFormMeld: 'Ambil dari buangan harus bisa melt (Run angka / Run JQK / Set As*), dengan ≥2 kartu dari tangan. *Set As hanya jika sudah pernah meld. TOLOL',
+  specialAceAllowed: 'FITUR KHUSUS: Kamu punya 3 As di tangan dan ambil As dari buangan = BOLEH langsung meld Set As!'
+};
+
+// Load saved data from localStorage
+function loadSavedData() {
+  const savedRoom = localStorage.getItem('currentRoomId');
+  const savedName = localStorage.getItem('savedPlayerName');
+  
+  if (savedRoom && savedName) {
+    currentRoomId = savedRoom;
+    savedPlayerName = savedName;
+    console.log('Loaded saved data:', { currentRoomId, savedPlayerName });
+  }
+}
+
+// Multiplayer functions
+function initSocket() {
+  if (typeof io === 'undefined') {
+    console.error('Socket.IO not loaded. Make sure server is running.');
+    document.getElementById('statusText').textContent = 'Error: Server tidak tersedia';
+    return;
+  }
+  
+  // Load saved data before connecting
+  loadSavedData();
+  
+  try {
+    socket = io({
+      reconnection: true,           // Enable reconnection
+      reconnectionDelay: 1000,      // 1 detik delay sebelum reconnect
+      reconnectionDelayMax: 5000,   // Max 5 detik delay
+      maxReconnectionAttempts: 10,  // Max 10 percobaan reconnect
+      timeout: 20000,               // 20 detik timeout
+      forceNew: false,              // Reuse existing connection
+      transports: ['polling', 'websocket']  // Support fallback
+    });
+  } catch (error) {
+    console.error('Failed to connect to server:', error);
+    document.getElementById('statusText').textContent = 'Error: Gagal terhubung ke server';
+    return;
+  }
+  
+  socket.on('connect', () => {
+    console.log('Connected to server');
+    currentPlayerId = socket.id;
+    const statusEl = document.getElementById('statusText');
+    const connectionEl = document.getElementById('connectionStatus');
+    if (statusEl) statusEl.textContent = 'Terhubung';
+    if (connectionEl) connectionEl.style.display = 'block';
+    
+    // Try auto-reconnect if we have saved data
+    if (currentRoomId && savedPlayerName) {
+      console.log('Auto-reconnecting to room:', currentRoomId, 'with name:', savedPlayerName);
+      setTimeout(() => {
+        // Try rejoinRoom first, then fallback to joinRoom
+        socket.emit('rejoinRoom', { 
+          roomId: currentRoomId, 
+          playerName: savedPlayerName,
+          gameState: savedGameState
+        });
+      }, 1000); // Wait 1 second before attempting reconnect
+    }
+    
+    // Start heartbeat to keep connection alive
+    if (heartbeatInterval) clearInterval(heartbeatInterval);
+    heartbeatInterval = setInterval(() => {
+      if (socket && socket.connected) {
+        socket.emit('ping', Date.now());
+      }
+    }, 30000); // Ping every 30 seconds
+  });
+
+  socket.on('disconnect', (reason) => {
+    console.log('Disconnected from server:', reason);
+    const statusEl = document.getElementById('statusText');
+    if (statusEl) statusEl.textContent = 'Terputus (' + reason + ')';
+    
+    // Clear heartbeat
+    if (heartbeatInterval) {
+      clearInterval(heartbeatInterval);
+      heartbeatInterval = null;
+    }
+    
+    // Don't reset state immediately for automatic reconnects
+    if (reason === 'io server disconnect' || reason === 'io client disconnect') {
+      // Server or client initiated disconnect - reset state
+      isMultiplayer = false;
+      currentRoomId = null;
+      roomPlayers = [];
+      showMainMenu();
+    }
+    // For transport errors, keep state and let reconnection handle it
+  });
+  
+  // Reconnection events
+  socket.on('reconnect_attempt', (attemptNumber) => {
+    console.log('Reconnection attempt:', attemptNumber);
+    const statusEl = document.getElementById('statusText');
+    if (statusEl) statusEl.textContent = `Mencoba reconnect... (${attemptNumber}/10)`;
+  });
+  
+  socket.on('reconnect', (attemptNumber) => {
+    console.log('Reconnected after', attemptNumber, 'attempts');
+    const statusEl = document.getElementById('statusText');
+    if (statusEl) statusEl.textContent = 'Terhubung kembali';
+    
+    // Update player ID
+    currentPlayerId = socket.id;
+    
+    // Try to rejoin room automatically if we were in one
+    if (currentRoomId && savedPlayerName) {
+      console.log('Attempting to rejoin room', currentRoomId, 'with name', savedPlayerName);
+      // Use joinRoom instead of rejoinRoom for simpler logic
+      socket.emit('joinRoom', { 
+        roomId: currentRoomId, 
+        playerName: savedPlayerName
+      });
+    }
+  });
+  
+  socket.on('reconnect_failed', () => {
+    console.log('Failed to reconnect after maximum attempts');
+    const statusEl = document.getElementById('statusText');
+    if (statusEl) statusEl.textContent = 'Koneksi gagal. Refresh halaman.';
+    
+    // Reset state after failed reconnection
+    isMultiplayer = false;
+    currentRoomId = null;
+    roomPlayers = [];
+    savedGameState = null;
+    savedPlayerName = null;
+    // Clear localStorage
+    localStorage.removeItem('currentRoomId');
+    localStorage.removeItem('savedPlayerName');
+    showMainMenu();
+  });
+  
+  socket.on('connect_error', (error) => {
+    console.log('Connection error:', error);
+    const statusEl = document.getElementById('statusText');
+    if (statusEl) statusEl.textContent = 'Error: ' + error.message;
+  });
+
+  socket.on('roomCreated', (data) => {
+    currentRoomId = data.roomId;
+    isHost = true;
+    // Save to localStorage for persistence
+    localStorage.setItem('currentRoomId', currentRoomId);
+    updateRoomInfo(data.roomInfo);
+    showRoomLobby();
+    addChatMessage('System', `Room ${data.roomId} berhasil dibuat!`);
+  });
+
+  socket.on('roomJoined', (data) => {
+    currentRoomId = data.roomId;
+    isHost = false;
+    // Save to localStorage for persistence
+    localStorage.setItem('currentRoomId', currentRoomId);
+    updateRoomInfo(data.roomInfo);
+    showRoomLobby();
+    addChatMessage('System', `Berhasil bergabung ke room ${data.roomId}`);
+  });
+
+  socket.on('playerJoined', (data) => {
+    updateRoomInfo(data.roomInfo);
+    const newPlayer = data.roomInfo.players[data.roomInfo.players.length - 1];
+    addChatMessage('System', `${newPlayer.name} bergabung ke room`);
+  });
+
+  socket.on('playerLeft', (data) => {
+    updateRoomInfo(data.roomInfo);
+    addChatMessage('System', 'Seorang pemain keluar dari room');
+  });
+
+  socket.on('roomUpdate', (data) => {
+    updateRoomInfo(data.roomInfo);
+  });
+
+  socket.on('hostChanged', (data) => {
+    isHost = data.isHost;
+    updateHostControls();
+  });
+
+  socket.on('gameStarted', (data) => {
+    isMultiplayer = true;
+    roomPlayers = data.roomInfo.players;
+    myPlayerIndex = roomPlayers.findIndex(p => p.id === currentPlayerId);
+    HUMAN_IDX = myPlayerIndex;
+    
+    // Initialize game with multiplayer data
+    startMultiplayerGame(data.gameState);
+    showGameScreen();
+    addChatMessage('System', 'Game dimulai!');
+  });
+
+  socket.on('gameStateSync', (data) => {
+    if (isMultiplayer) {
+      syncGameState(data.gameState);
+    }
+  });
+
+  socket.on('gameActionReceived', (data) => {
+    if (isMultiplayer && data.playerId !== currentPlayerId) {
+      handleRemoteAction(data.action, data.playerId, data.data);
+    }
+  });
+
+  socket.on('chatMessage', (data) => {
+    addChatMessage(data.playerName, data.message);
+  });
+
+  socket.on('rejoinSuccess', (data) => {
+    console.log('Successfully rejoined room');
+    currentRoomId = data.roomId;
+    isMultiplayer = true;
+    roomPlayers = data.roomInfo.players;
+    myPlayerIndex = roomPlayers.findIndex(p => p.id === currentPlayerId);
+    
+    if (data.gameState) {
+      // Restore game state
+      startMultiplayerGame(data.gameState);
+      showGameScreen();
+      addChatMessage('System', 'Berhasil bergabung kembali ke game!');
+    } else {
+      // Back to lobby
+      updateRoomInfo(data.roomInfo);
+      showRoomLobby();
+      addChatMessage('System', 'Berhasil bergabung kembali ke room!');
+    }
+  });
+
+  socket.on('rejoinFailed', (data) => {
+    console.log('Failed to rejoin room:', data.message);
+    
+    // Try fallback to regular joinRoom if rejoin failed
+    if (currentRoomId && savedPlayerName) {
+      console.log('Trying fallback to joinRoom');
+      socket.emit('joinRoom', { 
+        roomId: currentRoomId, 
+        playerName: savedPlayerName
+      });
+      return;
+    }
+    
+    // Clear saved state and go to main menu
+    savedGameState = null;
+    savedPlayerName = null;
+    currentRoomId = null;
+    isMultiplayer = false;
+    // Clear localStorage
+    localStorage.removeItem('currentRoomId');
+    localStorage.removeItem('savedPlayerName');
+    showMainMenu();
+    alert('Gagal bergabung kembali: ' + data.message);
+  });
+
+  socket.on('error', (data) => {
+    console.log('Socket error received:', data);
+    alert(data.message);
+  });
+}
+
+function showMainMenu() {
+  document.getElementById('mainMenu').style.display = 'block';
+  document.getElementById('roomLobby').style.display = 'none';
+  document.getElementById('game').style.display = 'none';
+}
+
+function showRoomLobby() {
+  document.getElementById('mainMenu').style.display = 'none';
+  document.getElementById('roomLobby').style.display = 'block';
+  document.getElementById('game').style.display = 'none';
+}
+
+function showGameScreen() {
+  document.getElementById('mainMenu').style.display = 'none';
+  document.getElementById('roomLobby').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+}
+
+function updateRoomInfo(roomInfo) {
+  if (!roomInfo || !roomInfo.players) return;
+  
+  roomPlayers = roomInfo.players;
+  const roomIdEl = document.getElementById('currentRoomId');
+  if (roomIdEl) roomIdEl.textContent = roomInfo.roomId;
+  
+  const playersList = document.getElementById('playersList');
+  if (!playersList) return;
+  
+  playersList.innerHTML = '';
+  
+  roomInfo.players.forEach(player => {
+    const playerDiv = document.createElement('div');
+    playerDiv.style.cssText = `
+      padding: 12px 16px;
+      background: ${player.ready ? 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)' : 'white'};
+      border: 2px solid ${player.ready ? 'var(--success)' : 'var(--gray-200)'};
+      border-radius: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    `;
+    
+    const badges = [];
+    if (player.isHost) badges.push('<span style="padding:2px 8px;background:var(--primary);color:white;border-radius:12px;font-size:11px;font-weight:700">HOST</span>');
+    if (player.ready) badges.push('<span style="padding:2px 8px;background:var(--success);color:white;border-radius:12px;font-size:11px;font-weight:700">✓ SIAP</span>');
+    
+    playerDiv.innerHTML = `
+      <div style="font-weight:600;font-size:15px;color:var(--gray-900)">${player.name}</div>
+      <div style="display:flex;gap:6px">${badges.join('')}</div>
+    `;
+    playersList.appendChild(playerDiv);
+  });
+  
+  updateHostControls();
+}
+
+function updateHostControls() {
+  const hostControls = document.getElementById('hostControls');
+  const playerControls = document.getElementById('playerControls');
+  const readyBtn = document.getElementById('readyBtn');
+  
+  if (!hostControls || !playerControls) return;
+  
+  if (isHost) {
+    hostControls.style.display = 'block';
+    playerControls.style.display = 'none';
+  } else {
+    hostControls.style.display = 'none';
+    playerControls.style.display = 'block';
+    if (readyBtn) {
+      readyBtn.textContent = isReady ? 'Batal Siap' : 'Siap';
+      readyBtn.className = isReady ? 'btn red' : 'btn green';
+    }
+  }
+}
+
+function addChatMessage(playerName, message) {
+  const chatMessages = document.getElementById('chatMessages');
+  if (!chatMessages) return;
+  
+  const messageDiv = document.createElement('div');
+  messageDiv.style.cssText = `
+    padding: 8px 12px;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border-left: 3px solid ${playerName === 'System' ? 'var(--primary)' : 'var(--success)'};
+  `;
+  
+  const time = new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'});
+  messageDiv.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
+      <span style="font-weight:700;font-size:13px;color:var(--gray-900)">${playerName}</span>
+      <span style="font-size:11px;color:var(--gray-500)">${time}</span>
+    </div>
+    <div style="font-size:13px;color:var(--gray-700);line-height:1.4">${message}</div>
+  `;
+  
+  chatMessages.appendChild(messageDiv);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function startMultiplayerGame(gameState) {
+  // Save game state for reconnection
+  savedGameState = gameState;
+  
+  // Reset game state
+  lastUsedDrawnId=null; lastUsedDrawnRank=null;
+  lastDrawFromDiscard=false; roundOver=false; selected={}; hasDrawn=false; mustUseDiscard=false; drawnIds={}; usedDiscardInRun=false; usedDrawnForClose=[];
+  
+  // Set wild rank from server
+  WILD_RANK = gameState.wildRank || RANKS[Math.floor(Math.random()*RANKS.length)];
+  
+  // Initialize players from room data
+  players = [];
+  roomPlayers.forEach((roomPlayer, index) => {
+    players.push({
+      name: roomPlayer.name,
+      isBot: false, // All players are human in multiplayer
+      hand: gameState.playerHands ? gameState.playerHands[index] || [] : [],
+      melds: [],
+      hasMelded: false,
+      hasNonAceMeld: false
+    });
+  });
+  
+  // Initialize deck and discard from server
+  deck = gameState.deck || [];
+  discard = gameState.discard || [];
+  cur = gameState.currentPlayer || 0;
+  
+  // Clear history
+  const history = document.getElementById('history');
+  if (history) history.value = '';
+  
+  renderAll();
+  if (cur === myPlayerIndex) {
+    startTurnTimer();
+  } else {
+    clearTurnTimer();
+  }
+}
+
+function syncGameState(gameState) {
+  // Save updated game state for reconnection
+  savedGameState = gameState;
+  
+  // Store previous current player to detect turn changes
+  const previousCurrentPlayer = cur;
+  
+  // Update game state from server
+  if (gameState.deck !== undefined) deck = gameState.deck;
+  if (gameState.discard !== undefined) discard = gameState.discard;
+  if (gameState.currentPlayer !== undefined) cur = gameState.currentPlayer;
+  if (gameState.wildRank !== undefined) WILD_RANK = gameState.wildRank;
+  
+  // Update players
+  if (gameState.players) {
+    gameState.players.forEach((serverPlayer, index) => {
+      if (players[index]) {
+        Object.assign(players[index], serverPlayer);
+      }
+    });
+  }
+  
+  // Update specific player hands if provided
+  if (gameState.playerHands) {
+    gameState.playerHands.forEach((hand, index) => {
+      if (players[index] && hand) {
+        players[index].hand = hand;
+      }
+    });
+  }
+  
+  // Play turn notification sound if current player changed and it's now my turn
+  if (previousCurrentPlayer !== cur && cur === myPlayerIndex) {
+    playTurnNotificationSound();
+  }
+  
+  renderAll();
+  
+  // Update turn timer
+  if (cur === myPlayerIndex && !roundOver) {
+    startTurnTimer();
+  } else {
+    clearTurnTimer();
+  }
+}
+
+function handleRemoteAction(action, playerId, data) {
+  const playerIndex = roomPlayers.findIndex(p => p.id === playerId);
+  if (playerIndex === -1) return;
+  
+  switch (action) {
+    case 'drawDeck':
+      logh(players[playerIndex].name + ' ambil dari Deck');
+      break;
+    case 'takeDiscard':
+      logh(players[playerIndex].name + ' ambil dari Discard ' + data.count);
+      break;
+    case 'meld':
+      logh(players[playerIndex].name + ' MELD: ' + data.type);
+      break;
+    case 'discard':
+      logh(players[playerIndex].name + ' buang ' + data.card.rank + data.card.suit);
+      break;
+    case 'gameEnd':
+      handleGameEnd(data);
+      break;
+    case 'gameEndSpecialWild':
+      handleGameEndSpecialWild(data);
+      break;
+    case 'gameEndPenalty':
+      handleGameEndPenalty(data);
+      break;
+  }
+  
+  renderAll();
+}
+
+function handleGameEnd(data) {
+  if (!isMultiplayer) return;
+  
+  // Update game state
+  roundOver = true;
+  roundNo = data.roundNo;
+  WILD_RANK = data.wildRank;
+  
+  // Update players with final state
+  if (data.players) {
+    data.players.forEach((serverPlayer, index) => {
+      if (players[index]) {
+        Object.assign(players[index], serverPlayer);
+      }
+    });
+  }
+  
+  // Update scores
+  if (data.totalScores) {
+    totalScores = data.totalScores.slice();
+  }
+  
+  // Apply new turn order if provided
+  if (data.newTurnOrder) {
+    // Save new turn order for next game
+    savedTurnOrder = data.newTurnOrder;
+    logh('Urutan bermain untuk game berikutnya: ' + data.newTurnOrder.map(i => players[i].name).join(' → '));
+  }
+  
+  // Show scoreboard
+  const info = {
+    closer: data.closer,
+    closeDiscardRank: data.closeDiscardRank
+  };
+  
+  showScoreboard(data.scores, info);
+  logh('Ronde selesai! Pemenang: ' + players[data.closer].name);
+}
+
+function handleGameEndSpecialWild(data) {
+  if (!isMultiplayer) return;
+  
+  // Update game state
+  roundOver = true;
+  roundNo = data.roundNo;
+  WILD_RANK = data.wildRank;
+  
+  // Update players with final state
+  if (data.players) {
+    data.players.forEach((serverPlayer, index) => {
+      if (players[index]) {
+        Object.assign(players[index], serverPlayer);
+      }
+    });
+  }
+  
+  // Update scores
+  if (data.totalScores) {
+    totalScores = data.totalScores.slice();
+  }
+  
+  // Show special wild close scoreboard
+  showSpecialWildScoreboard(data.scores, data.closer);
+  logh('Ronde selesai! ' + players[data.closer].name + ' menutup dengan wild card!');
+}
+
+function handleGameEndPenalty(data) {
+  if (!isMultiplayer) return;
+  
+  // Update game state
+  roundOver = true;
+  roundNo = data.roundNo;
+  WILD_RANK = data.wildRank;
+  
+  // Update players with final state
+  if (data.players) {
+    data.players.forEach((serverPlayer, index) => {
+      if (players[index]) {
+        Object.assign(players[index], serverPlayer);
+      }
+    });
+  }
+  
+  // Update scores
+  if (data.totalScores) {
+    totalScores = data.totalScores.slice();
+  }
+  
+  // Show penalty scoreboard
+  showPenaltyScoreboard(data.scores, data.offender);
+  logh('Ronde selesai! ' + players[data.offender].name + ' kena penalty karena buang WILD');
+}
+
+function broadcastGameState() {
+  if (!isMultiplayer || !socket || !currentRoomId) return;
+  
+  const gameState = {
+    deck: deck,
+    discard: discard,
+    currentPlayer: cur,
+    wildRank: WILD_RANK,
+    players: players.map((p, index) => ({
+      name: p.name,
+      melds: p.melds,
+      hasMelded: p.hasMelded,
+      hasNonAceMeld: p.hasNonAceMeld,
+      handCount: p.hand.length
+    })),
+    // Only send your own hand, others get hand count only
+    playerHands: players.map((p, index) => 
+      index === myPlayerIndex ? p.hand : null
+    )
+  };
+  
+  socket.emit('gameStateUpdate', {
+    roomId: currentRoomId,
+    gameState: gameState
+  });
+}
+
+function broadcastAction(action, actionData) {
+  if (!isMultiplayer || !socket || !currentRoomId) return;
+  
+  socket.emit('gameAction', {
+    roomId: currentRoomId,
+    action: action,
+    actionData: actionData
+  });
+}
+
+
+function logh(msg){ const ta=document.getElementById('history'); if(!ta) return; ta.value += (ta.value?'\n':'') + msg; ta.scrollTop=ta.scrollHeight; }
+
+// Removed old setup functions - now using multiplayer lobby
+
+/* Validasi Kombinasi */
+function isJQKRun(cards){
+  if(cards.length!==3) return null;
+  const s=cards[0].suit;
+  for(let i=1;i<cards.length;i++) if(cards[i].suit!==s) return null;
+  const rr=[...cards].map(c=>c.rank).sort((a,b)=>r2n(a)-r2n(b));
+  return rr.join(',')==='J,Q,K'?{type:'jqk-run',cards:[...cards],suit:s}:null;
+}
+function isAceSet(cards){ if(cards.length<3||cards.length>4) return null; for(const c of cards) if(c.rank!=='A') return null; return {type:'ace-set',cards:[...cards]}; }
+function numberRun(sel){
+  if(sel.length<3) return null;
+  const nums=sel.filter(c=>isNum(c.rank) && !isWildCard(c));
+  const wild=sel.filter(c=>isWildCard(c));
+  if(nums.length===0 && wild.length<3) return null;
+  const suit=nums.length?nums[0].suit:null; const n=sel.length;
+  for(let start=2; start<=10-(n-1); start++){
+    const target=Array.from({length:n},(_,i)=>start+i);
+    let remN=nums.slice(), remW=wild.slice(), assigned=[], ok=true;
+    for(const need of target){
+      let found=remN.findIndex(cc=>(!suit||cc.suit===suit)&& r2n(cc.rank)===need);
+      if(found>=0){ assigned.push(remN.splice(found,1)[0]); }
+      else{
+        if(!remW.length){ ok=false; break; }
+        const w=remW.shift();
+        assigned.push({id:w.id,rank:w.rank,suit:w.suit,isWildSub:true,substitutedTo:need});
+      }
+    }
+    if(ok){
+      const suitOut = suit || (function(){ for(const c of assigned) if(isNum(c.rank)&&!isWildCard(c)) return c.suit; return null; })();
+      return {type:'number-run',cards:assigned,suit:suitOut};
+    }
+  }
+  return null;
+}
+function combos(arr,min,max){
+  const res=[], n=arr.length;
+  function bt(st,path,k){
+    if(path.length===k){ res.push(path.map(i=>arr[i])); return; }
+    for(let t=st;t<n;t++) bt(t+1,path.concat([t]),k);
+  }
+  for(let k=min;k<=Math.min(max,n);k++) bt(0,[],k);
+  return res;
+}
+function existsNumberRunUsing(requiredIds, pool, handSet, allowAceSet){
+  // requiredIds: ids of cards taken from discard (must use >=1)
+  // pool: hand + taken
+  // handSet: Set of ids that are from HAND (not from discard)
+  // allowAceSet: boolean (true only if player.hasMelded)
+  const req = {}; requiredIds.forEach(id => req[id]=1);
+
+  function usesRequired(combo){ return combo.some(c => req[c.id]); }
+  function handCount(combo){ return combo.reduce((s,c)=> s + (handSet.has(c.id)?1:0), 0); }
+
+  const n = pool.length;
+  const maxL = Math.min(6, n);
+
+  // Check Number Run (3..6)
+  for(let L=3; L<=maxL; L++){
+    const idx=[...Array(n).keys()];
+    function bt(st, pick){
+      if(pick.length===L){
+        const combo = pick.map(i=>pool[i]);
+        if(usesRequired(combo) && handCount(combo)>=2 && numberRun(combo)) return true;
+        return false;
+      }
+      for(let t=st;t<n;t++){ if(bt(t+1,pick.concat([t]))) return true; }
+      return false;
+    }
+    if(bt(0,[])) return true;
+  }
+
+  // Check J-Q-K run (exactly 3)
+  if(n>=3){
+    const idx=[...Array(n).keys()];
+    function bt2(st,pick){
+      if(pick.length===3){
+        const combo = pick.map(i=>pool[i]);
+        if(usesRequired(combo) && handCount(combo)>=2 && isJQKRun(combo)) return true;
+        return false;
+      }
+      for(let t=st;t<n;t++){ if(bt2(t+1,pick.concat([t]))) return true; }
+      return false;
+    }
+    if(bt2(0,[])) return true;
+  }
+
+  // Check Ace set (3..4) but only if allowed
+  if(allowAceSet){
+    const idx=[...Array(n).keys()];
+    function bt3(st,pick){
+      if(pick.length>=3 && pick.length<=4){
+        const combo = pick.map(i=>pool[i]);
+        if(usesRequired(combo) && handCount(combo)>=2 && isAceSet(combo)) return true;
+      }
+      if(pick.length===4) return false;
+      for(let t=st;t<n;t++){ if(bt3(t+1,pick.concat([t]))) return true; }
+      return false;
+    }
+    if(bt3(0,[])) return true;
+  }
+
+  return false;
+}
+function anyMeld(hand){
+function canCardBeInAnyMeld(card, hand){
+  // Try number run 3..6 including this card
+  const others = hand.filter(c=>c.id!==card.id);
+  const pool = [card].concat(others);
+  const n = pool.length;
+  for(let L=3; L<=Math.min(6,n); L++){
+    // combinations that include card (index 0)
+    function bt(st, pick){
+      if(pick.length===L){
+        if(!pick.includes(0)) return false;
+        const combo = pick.map(i=>pool[i]);
+        return !!numberRun(combo);
+      }
+      for(let t=st;t<n;t++){ if(bt(t+1,pick.concat([t]))) return true; }
+      return false;
+    }
+    if(bt(0,[])) return true;
+  }
+  // JQK run including card
+  if(['J','Q','K'].includes(card.rank)){
+    const idx=[...Array(n).keys()];
+    function bt2(st,p){
+      if(p.length===3){
+        if(!p.includes(0)) return false;
+        const combo=p.map(i=>pool[i]);
+        return !!isJQKRun(combo);
+      }
+      for(let t=st;t<n;t++){ if(bt2(t+1,p.concat([t]))) return true; }
+      return false;
+    }
+    if(bt2(0,[])) return true;
+  }
+  // Ace set including this card
+  if(card.rank==='A'){
+    const aces = hand.filter(c=>c.rank==='A');
+    if(aces.length>=2) return true; // with this card => >=3
+  }
+  return false;
+}
+function pickNonMeldCard(hand){
+  const candidates = hand.filter(c=>!isWildCard(c) && !canCardBeInAnyMeld(c, hand));
+  if(candidates.length){
+    candidates.sort((a,b)=>baseValue(a)-baseValue(b));
+    return candidates[0];
+  }
+  // fallback: pick lowest non-wild
+  const nonWild = hand.filter(c=>!isWildCard(c));
+  if(nonWild.length){
+    nonWild.sort((a,b)=>baseValue(a)-baseValue(b));
+    return nonWild[0];
+  }
+  // if all wild, return lowest base value anyway
+  const copy = hand.slice().sort((a,b)=>baseValue(a)-baseValue(b));
+  return copy[0] || null;
+}
+}
+function anyMeld(hand){
+function canCardBeInAnyMeld(card, hand){
+  // Try number run 3..6 including this card
+  const others = hand.filter(c=>c.id!==card.id);
+  const pool = [card].concat(others);
+  const n = pool.length;
+  for(let L=3; L<=Math.min(6,n); L++){
+    // combinations that include card (index 0)
+    function bt(st, pick){
+      if(pick.length===L){
+        if(!pick.includes(0)) return false;
+        const combo = pick.map(i=>pool[i]);
+        return !!numberRun(combo);
+      }
+      for(let t=st;t<n;t++){ if(bt(t+1,pick.concat([t]))) return true; }
+      return false;
+    }
+    if(bt(0,[])) return true;
+  }
+  // JQK run including card
+  if(['J','Q','K'].includes(card.rank)){
+    const idx=[...Array(n).keys()];
+    function bt2(st,p){
+      if(p.length===3){
+        if(!p.includes(0)) return false;
+        const combo=p.map(i=>pool[i]);
+        return !!isJQKRun(combo);
+      }
+      for(let t=st;t<n;t++){ if(bt2(t+1,p.concat([t]))) return true; }
+      return false;
+    }
+    if(bt2(0,[])) return true;
+  }
+  // Ace set including this card
+  if(card.rank==='A'){
+    const aces = hand.filter(c=>c.rank==='A');
+    if(aces.length>=2) return true; // with this card => >=3
+  }
+  return false;
+}
+function pickNonMeldCard(hand){
+  const candidates = hand.filter(c=>!isWildCard(c) && !canCardBeInAnyMeld(c, hand));
+  if(candidates.length){
+    candidates.sort((a,b)=>baseValue(a)-baseValue(b));
+    return candidates[0];
+  }
+  // fallback: pick lowest non-wild
+  const nonWild = hand.filter(c=>!isWildCard(c));
+  if(nonWild.length){
+    nonWild.sort((a,b)=>baseValue(a)-baseValue(b));
+    return nonWild[0];
+  }
+  // if all wild, return lowest base value anyway
+  const copy = hand.slice().sort((a,b)=>baseValue(a)-baseValue(b));
+  return copy[0] || null;
+}
+
+// Fungsi baru: Cek apakah semua kartu di tangan bisa di-meld
+function canAllCardsBeInMelds(hand) {
+  if(hand.length === 0) return true;
+  
+  // Coba semua kombinasi meld yang mungkin
+  const possibleMelds = [];
+  
+  // Cari semua kemungkinan number runs (3-6 kartu)
+  for(let L=3; L<=Math.min(6, hand.length); L++) {
+    const combinations = combos(hand, L, L);
+    for(const combo of combinations) {
+      const meld = numberRun(combo);
+      if(meld) {
+        possibleMelds.push({type: 'number', cards: combo, meld: meld});
+      }
+    }
+  }
+  
+  // Cari semua kemungkinan JQK runs
+  if(hand.length >= 3) {
+    const jqkCombos = combos(hand, 3, 3);
+    for(const combo of jqkCombos) {
+      const meld = isJQKRun(combo);
+      if(meld) {
+        possibleMelds.push({type: 'jqk', cards: combo, meld: meld});
+      }
+    }
+  }
+  
+  // Cari semua kemungkinan Ace sets
+  const aces = hand.filter(c => c.rank === 'A');
+  if(aces.length >= 3) {
+    for(let L=3; L<=Math.min(4, aces.length); L++) {
+      const aceCombos = combos(aces, L, L);
+      for(const combo of aceCombos) {
+        const meld = isAceSet(combo);
+        if(meld) {
+          possibleMelds.push({type: 'ace', cards: combo, meld: meld});
+        }
+      }
+    }
+  }
+  
+  // Coba semua kombinasi meld untuk melihat apakah bisa habis
+  return canMeldAllCards(hand, possibleMelds, []);
+}
+
+// Fungsi rekursif untuk cek apakah bisa meld semua kartu
+function canMeldAllCards(remainingCards, possibleMelds, usedMelds) {
+  if(remainingCards.length === 0) return true; // Semua kartu sudah di-meld
+  
+  for(let i = 0; i < possibleMelds.length; i++) {
+    const meld = possibleMelds[i];
+    
+    // Cek apakah meld ini menggunakan kartu yang masih tersedia
+    const meldCardIds = meld.cards.map(c => c.id);
+    const canUseMeld = meldCardIds.every(id => 
+      remainingCards.some(c => c.id === id)
+    );
+    
+    if(canUseMeld) {
+      // Gunakan meld ini, hapus kartu yang digunakan
+      const newRemaining = remainingCards.filter(c => 
+        !meldCardIds.includes(c.id)
+      );
+      const newUsedMelds = usedMelds.concat([meld]);
+      
+      // Rekursif cek sisa kartu
+      if(canMeldAllCards(newRemaining, possibleMelds, newUsedMelds)) {
+        return true;
+      }
+    }
+  }
+  
+  return false; // Tidak bisa meld semua kartu
+}
+
+  let c3=combos(hand,3,3); for(const g of c3){ const x=isJQKRun(g); if(x) return {kind:'jqk',cards:g}; }
+  const aces=hand.filter(c=>c.rank==='A');
+  if(aces.length>=3){ const as=combos(aces,3,4); for(const g of as){ const x=isAceSet(g); if(x) return {kind:'aces',cards:g}; } }
+  for(let L=6;L>=3;L--){ const cL=combos(hand,L,L); for(const g of cL){ const x=numberRun(g); if(x) return {kind:'number',cards:g}; } }
+  return null;
+}
+
+/* Helpers */
+const curPl = ()=>players[cur];
+const setHint= t => { const h=document.getElementById('hint'); if(h) h.textContent=t||''; };
+
+/* Actions */
+// Fungsi helper: Cek apakah bisa ambil As dari discard dengan kondisi khusus
+// Kondisi: Belum pernah meld + punya 3 As di tangan + ambil As dari discard
+function canTakeAceForSpecialCase(hand, takenCards) {
+  // Hitung jumlah As di tangan
+  const acesInHand = hand.filter(c => c.rank === 'A').length;
+  
+  // Cek apakah ada As di kartu yang diambil
+  const hasAceInTaken = takenCards.some(c => c.rank === 'A');
+  
+  // Jika punya 3 As di tangan dan ambil As dari discard = BOLEH
+  if (acesInHand >= 3 && hasAceInTaken) {
+    return true;
+  }
+  
+  return false;
+}
+
+function drawDeck(){ 
+  if(roundOver||hasDrawn||!deck.length) return;
+  if(isMultiplayer && cur!==myPlayerIndex) return;
+  if(!isMultiplayer && cur!==HUMAN_IDX) return;
+  
+  const c=deck.shift(); curPl().hand.push(c);
+  hasDrawn=true; lastDrawFromDiscard=false;
+  if(deck.length===0) deckEndPending=true;
+  logh(players[cur].name+' ambil dari Deck'); 
+  
+  if(isMultiplayer) {
+    broadcastAction('drawDeck', {});
+    broadcastGameState();
+  }
+  
+  renderAll();
+}
+function takeDiscard(n){
+  if(roundOver||hasDrawn||discard.length<n) return;
+  if(isMultiplayer && cur!==myPlayerIndex) return;
+  if(!isMultiplayer && cur!==HUMAN_IDX) return;
+  
+  // VALIDASI BARU: Cek batas maksimal kartu berdasarkan jumlah pemain
+  const maxAllowed = getMaxTakeableCards();
+  if(n > maxAllowed) {
+    setHint(`Hanya boleh ambil maksimal ${maxAllowed} kartu discard untuk ${players.length} pemain.`);
+    return;
+  }
+  
+  const slice=discard.slice(discard.length-n);
+  const take=slice.map(e=>e.card);
+  const reqIds=take.map(c=>c.id);
+  const me = curPl();
+  const handSet = new Set(me.hand.map(c=>c.id));
+  const pool = me.hand.concat(take);
+  const allowAce = !!me.hasMelded; // Ace set boleh hanya jika sudah pernah meld
+  
+  // FITUR BARU: Jika belum pernah meld, punya 3 As di tangan, dan ambil As dari discard = BOLEH
+  const specialAceCase = !me.hasMelded && canTakeAceForSpecialCase(me.hand, take);
+  
+  if(!existsNumberRunUsing(reqIds, pool, handSet, allowAce || specialAceCase)){
+    // Kalau gagal tapi akan berhasil jika Ace-set diizinkan, tampilkan pesan khusus
+    if(!allowAce && !specialAceCase && existsNumberRunUsing(reqIds, pool, handSet, true)){
+      setHint(MSG.aceFromDiscardRequiresPriorMeld);
+    }else{
+      setHint(MSG.discardMustFormMeld);
+    }
+    return;
+  }
+  
+  // Tampilkan hint jika kondisi khusus terpenuhi
+  if(specialAceCase) {
+    logh(players[cur].name + ' menggunakan fitur khusus: 3 As di tangan + ambil As dari discard!');
+  }
+  
+  // VALIDASI KRITIS: Jika pemain hanya punya sedikit kartu, pastikan ada kartu untuk dibuang
+  const finalHandSize = me.hand.length + take.length;
+  if(finalHandSize <= 3) {
+    // Cek apakah setelah meld masih ada kartu untuk dibuang
+    const wouldHaveCardToDiscard = checkCanDiscardAfterMeld(pool, reqIds, handSet, allowAce);
+    if(!wouldHaveCardToDiscard) {
+      setHint('Tidak bisa ambil: setelah meld tidak ada kartu untuk dibuang. Harus menyisakan minimal 1 kartu.');
+      return;
+    }
+  }
+  
+  discard=discard.slice(0,discard.length-n);
+  curPl().hand=curPl().hand.concat(take);
+  hasDrawn=true; mustUseDiscard=true; lastDrawFromDiscard=true; usedDiscardInRun=false;
+  lastUsedDrawnId=null; lastUsedDrawnRank=null;
+  usedDrawnForClose=[];
+  drawnIds={}; drawnOwnerMap={};
+  slice.forEach((s,i)=>{ drawnIds[s.card.id]=1; drawnOwnerMap[s.card.id]=s.ownerIndex; });
+  logh(players[cur].name+' ambil dari Discard '+n);
+  
+  if(isMultiplayer) {
+    broadcastAction('takeDiscard', {count: n});
+    broadcastGameState();
+  }
+  
+  renderAll(); setHint('Wajib pakai minimal 1 kartu discard pada RUN sebelum buang.');
+}
+
+// Fungsi baru: Cek apakah setelah meld masih ada kartu untuk dibuang
+function checkCanDiscardAfterMeld(pool, reqIds, handSet, allowAceSet) {
+  // Cari semua kemungkinan meld yang menggunakan kartu discard
+  const possibleMelds = [];
+  
+  // Number runs (3-6)
+  for(let L=3; L<=Math.min(6, pool.length); L++) {
+    const combinations = combos(pool, L, L);
+    for(const combo of combinations) {
+      // Harus menggunakan minimal 1 kartu discard
+      const usesDiscard = combo.some(c => reqIds.includes(c.id));
+      // Harus menggunakan minimal 2 kartu dari tangan
+      const handCards = combo.filter(c => handSet.has(c.id));
+      
+      if(usesDiscard && handCards.length >= 2) {
+        const meld = numberRun(combo);
+        if(meld) {
+          possibleMelds.push({cards: combo, type: 'number'});
+        }
+      }
+    }
+  }
+  
+  // JQK runs
+  if(pool.length >= 3) {
+    const jqkCombos = combos(pool, 3, 3);
+    for(const combo of jqkCombos) {
+      const usesDiscard = combo.some(c => reqIds.includes(c.id));
+      const handCards = combo.filter(c => handSet.has(c.id));
+      
+      if(usesDiscard && handCards.length >= 2) {
+        const meld = isJQKRun(combo);
+        if(meld) {
+          possibleMelds.push({cards: combo, type: 'jqk'});
+        }
+      }
+    }
+  }
+  
+  // Ace sets (hanya jika sudah pernah meld)
+  if(allowAceSet) {
+    const aces = pool.filter(c => c.rank === 'A');
+    if(aces.length >= 3) {
+      for(let L=3; L<=Math.min(4, aces.length); L++) {
+        const aceCombos = combos(aces, L, L);
+        for(const combo of aceCombos) {
+          const usesDiscard = combo.some(c => reqIds.includes(c.id));
+          const handCards = combo.filter(c => handSet.has(c.id));
+          
+          if(usesDiscard && handCards.length >= 2) {
+            const meld = isAceSet(combo);
+            if(meld) {
+              possibleMelds.push({cards: combo, type: 'ace'});
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  // Cek apakah ada meld yang menyisakan minimal 1 kartu untuk dibuang
+  for(const meld of possibleMelds) {
+    const remainingCards = pool.filter(c => !meld.cards.some(m => m.id === c.id));
+    if(remainingCards.length >= 1) {
+      return true; // Ada kartu tersisa untuk dibuang
+    }
+  }
+  
+  return false; // Tidak ada cara untuk menyisakan kartu untuk dibuang
+}
+function tryMeld(kind,cards){
+  if(roundOver) return false;
+  if(isMultiplayer && cur!==myPlayerIndex) return false;
+  if(!isMultiplayer && cur!==HUMAN_IDX) return false;
+  const me=curPl();
+  const sel=cards||(()=>{const a=[];for(const c of me.hand) if(selected[c.id]) a.push(c);return a;})();
+  if(sel.length<3 && kind!=='aces') { setHint('Pilih kartu untuk meld.'); return false; }
+  let meld = (kind==='jqk')?isJQKRun(sel) : (kind==='aces')?isAceSet(sel) : numberRun(sel);
+  if(!meld){ setHint('Kombinasi tidak valid.'); return false; }
+  
+  const calonSisa = me.hand.length - sel.length;
+  
+  // ATURAN PENTING: Jika ambil dari Deck, tidak boleh habis kartu
+  if(calonSisa===0 && !lastDrawFromDiscard){ 
+    setHint('Tidak boleh habis kartu jika ambil dari Deck.'); 
+    return false; 
+  }
+  
+  // ATURAN PENTING: Jika ambil dari Deck, harus menyisakan minimal 2 kartu untuk buang
+  if(!lastDrawFromDiscard && calonSisa<2){ 
+    setHint('Jika ambil dari Deck, tidak boleh meld yang menyisakan < 2 kartu. Buang dulu 1 kartu sehingga tetap memegang ≥ 3 di awal giliran berikutnya.'); 
+    return false; 
+  }
+  
+  // ATURAN KETAT: Jika ambil dari Discard, WAJIB buang 1 kartu dulu sebelum bisa menutup
+  if(lastDrawFromDiscard && calonSisa === 0) {
+    // TIDAK BOLEH langsung menutup setelah ambil discard
+    // Harus buang 1 kartu dulu untuk memenuhi aturan Remi yang benar
+    setHint('TIDAK BOLEH menutup langsung setelah ambil discard. Harus buang 1 kartu terlebih dahulu!');
+    return false;
+  }
+  
+  // ATURAN BARU: Jika ambil dari Discard dan menyisakan kartu, harus buang dulu
+  if(lastDrawFromDiscard && calonSisa > 0 && !mustUseDiscard) {
+    setHint('Setelah ambil dari Discard, Anda harus buang 1 kartu terlebih dahulu sebelum bisa meld lagi.');
+    return false;
+  }
+  
+  // Validasi penggunaan kartu discard dalam meld
+  if(kind==='number'){ 
+    for(const c of sel){ 
+      if(drawnIds[c.id]){ 
+        usedDiscardInRun=true; 
+        lastUsedDrawnId=c.id; 
+        lastUsedDrawnRank=c.rank; 
+        const own=drawnOwnerMap[c.id]; 
+        if(own!=null) usedDrawnForClose.push({owner:own, rank:c.rank}); 
+      } 
+    } 
+  }
+  if(kind!=='number'){ 
+    // PERBAIKAN: JQK dan Ace sets juga harus menandai penggunaan discard
+    for(const c of sel){ 
+      if(drawnIds[c.id]){ 
+        usedDiscardInRun=true; 
+        lastUsedDrawnId=c.id; 
+        lastUsedDrawnRank=c.rank; 
+        const own=drawnOwnerMap[c.id]; 
+        if(own!=null) usedDrawnForClose.push({owner:own, rank:c.rank}); 
+      } 
+    } 
+  }
+  
+  const ids={}; sel.forEach(c=>ids[c.id]=1);
+  me.hand=me.hand.filter(c=>!ids[c.id]); 
+  me.melds.push(meld); 
+  me.hasMelded=true; 
+  if(meld.type!=='ace-set') me.hasNonAceMeld=true;
+  selected={}; 
+  
+  const meldType = meld.type==='number-run'?'number-run':meld.type==='jqk-run'?'run JQK':'set As';
+  logh(players[cur].name+' MELD: '+meldType);
+  
+  if(isMultiplayer) {
+    broadcastAction('meld', {type: meldType});
+    broadcastGameState();
+  }
+  
+  renderAll();
+  
+  // Cek apakah bisa menutup (habis kartu dengan aturan yang benar)
+  if(me.hand.length===0 && lastDrawFromDiscard && usedDiscardInRun){ 
+    endRound({closer:cur}); 
+  }
+  
+  return true;
+}
+function discardSel(){ if(actionBusy) return; actionBusy=true;
+  if(roundOver){ actionBusy=false; return; }
+  if(isMultiplayer && cur!==myPlayerIndex){ actionBusy=false; return; }
+  if(!isMultiplayer && cur!==HUMAN_IDX){ actionBusy=false; return; }
+  if(!hasDrawn){ setHint('Ambil kartu dulu.'); actionBusy=false; return; }
+  const me=curPl();
+  const selIds=[]; for(const id in selected) if(selected[id]) selIds.push(+id);
+  const sel=[]; for(const c of me.hand) if(selIds.includes(c.id)) sel.push(c);
+  if(sel.length!==1){ setHint('Pilih tepat 1 kartu untuk dibuang.'); actionBusy=false; return; }
+  const card=sel[0];
+  if(mustUseDiscard && !usedDiscardInRun){ setHint('Wajib pakai kartu discard dalam RUN terlebih dahulu.'); actionBusy=false; return; }
+  if(!lastDrawFromDiscard && me.hand.length===1){ setHint('Ambil dari Deck: tidak boleh habis (tidak boleh membuang kartu terakhir).'); actionBusy=false; return; }
+  if(card.rank==='A' && !me.hasMelded){ setHint('Tidak boleh buang As sebelum pernah meld.'); actionBusy=false; return; }
+  
+  // ATURAN KHUSUS: Wild card boleh dibuang jika setelah ambil discard + meld dan hanya tersisa 1 wild
+  const isSpecialWildClose = isWildCard(card) && me.hand.length === 1 && lastDrawFromDiscard && usedDiscardInRun && me.hasMelded;
+  
+  if(isWildCard(card) && !isSpecialWildClose){ 
+    logh(players[cur].name+' membuang WILD!'); 
+    endRoundPenalty(cur); 
+    actionBusy=false; 
+    return; 
+  }
+  
+  // Jika wild card dibuang dalam kondisi khusus, lakukan penutupan khusus
+  if(isSpecialWildClose) {
+    me.hand = me.hand.filter(c=>c.id!==card.id);
+    discard.push({card,ownerIndex:cur}); 
+    selected={};
+    closingDiscardRank = card.rank;
+    
+    logh(players[cur].name+' menutup dengan membuang WILD (aturan khusus)!');
+    
+    if(isMultiplayer) {
+      broadcastAction('discard', {card: card});
+      broadcastGameState();
+    }
+    
+    endRoundSpecialWildClose(cur);
+    actionBusy=false;
+    return;
+  }
+  me.hand = me.hand.filter(c=>c.id!==card.id);
+  discard.push({card,ownerIndex:cur}); selected={};
+  closingDiscardRank = card.rank;
+  logh(players[cur].name+' buang '+card.rank+card.suit);
+  
+  if(isMultiplayer) {
+    broadcastAction('discard', {card: card});
+    broadcastGameState();
+  }
+  
+  renderAll();
+  clearTurnTimer();
+  if(deckEndPending){ deckEndPending=false; endRound({closer:cur, closeDiscardRank:closingDiscardRank}); actionBusy=false; return; }
+  if(me.hand.length===0){ endRound({closer:cur, closeDiscardRank:closingDiscardRank}); actionBusy=false; } else { nextTurn(); actionBusy=false; }
+}
+function nextTurn(){ 
+  cur=(cur+1)%players.length; 
+  hasDrawn=false; 
+  mustUseDiscard=false; 
+  drawnIds={}; 
+  drawnOwnerMap={}; 
+  usedDiscardInRun=false; 
+  selected={}; 
+  lastDrawFromDiscard=false; 
+  usedDrawnForClose=[];
+  lastUsedDrawnId=null; 
+  lastUsedDrawnRank=null;
+  
+  // Play turn notification sound for new current player
+  playTurnNotificationSound();
+  
+  if(isMultiplayer) {
+    broadcastGameState();
+  }
+  
+  renderAll(); 
+  
+  if(isMultiplayer) {
+    if(cur === myPlayerIndex) startTurnTimer(); 
+    else clearTurnTimer();
+  } else {
+    if(cur===HUMAN_IDX) startTurnTimer(); 
+    else clearTurnTimer(); 
+    maybeBot();
+  }
+}
+
+function meldPoints(p){ let sum=0; for(const m of p.melds){ if(m.type==='number-run'){ sum += m.cards.length*5; } else if(m.type==='jqk-run'){ sum += m.cards.length*10; } else if(m.type==='ace-set'){ sum += m.cards.length*15; } } return sum; }
+function deadPenalty(p){ 
+  return p.hand.reduce((sum, card) => {
+    if (isWildCard(card)) return sum + 25;  // Wild = 25 pts penalty
+    if (card.rank === 'A') return sum + 15;  // As = 15 pts penalty
+    if (['J', 'Q', 'K'].includes(card.rank)) return sum + 10;  // JQK = 10 pts penalty
+    return sum + 5;  // Angka = 5 pts penalty
+  }, 0); 
+}
+
+function applyCloseBonusIfAny(pts, info){
+  // Jika penutup mengambil dari discard dan memakai kartu discard di run,
+  // penalti diberikan ke setiap pemilik kartu DISCARD yang terpakai dalam meld,
+  // dengan nilai berdasarkan kartu TERAKHIR yang DIBUANG saat menutup.
+  if(lastDrawFromDiscard && usedDiscardInRun && usedDrawnForClose.length){
+    const closer = info.closer;
+    const rank = info.closeDiscardRank || lastUsedDrawnRank;
+    let pen = 0;
+    if(rank===WILD_RANK) pen = -250;
+    else if(rank==='A') pen = -150;
+    else if(rank==='J'||rank==='Q'||rank==='K') pen = -100;
+    else pen = -50;
+    // Set korban unik (pemilik kartu buangan yang dipakai dalam meld)
+    const victims = {};
+    usedDrawnForClose.forEach(ent => { if(ent.owner!=null && ent.owner!==closer) victims[ent.owner]=1; });
+    for(const v in victims){
+      pts[parseInt(v,10)] += pen;
+      pts[closer] -= pen;
+      logh(players[closer].name+' menutup; '+players[v].name+' kena '+pen+' (berdasar kartu buang '+rank+')');
+    }
+  }
+}
+function endRound(info){ clearTurnTimer();
+  roundOver=true; 
+  
+  // Auto-meld remaining cards for all players
+  for(const p of players){
+    let plan; let guard=0;
+    while((plan=anyMeld(p.hand)) && guard++<10){
+      const ids={}; plan.cards.forEach(c=>ids[c.id]=1);
+      p.hand = p.hand.filter(c=>!ids[c.id]);
+      const meld = (plan.kind==='jqk')?isJQKRun(plan.cards) :(plan.kind==='aces')?isAceSet(plan.cards) :numberRun(plan.cards);
+      if(meld){ p.melds.push(meld); p.hasMelded=true; if(meld.type!=='ace-set') p.hasNonAceMeld=true; }
+    }
+  }
+  
+  // Calculate scores
+  const pts=[]; for(const p of players) pts.push(meldPoints(p) - deadPenalty(p));
+  applyCloseBonusIfAny(pts, info);
+  if(totalScores.length!==players.length) totalScores=Array(players.length).fill(0);
+  for(let i=0;i<players.length;i++) totalScores[i]+=pts[i];
+  
+  // Determine new turn order based on lowest total score (only if someone closed by taking discard)
+  let newTurnOrder = null;
+  if(info.closer !== undefined && lastDrawFromDiscard && usedDiscardInRun) {
+    // Find player with lowest total score
+    let lowestScore = Math.min(...totalScores);
+    let lowestScorePlayer = totalScores.indexOf(lowestScore);
+    
+    // Create new turn order starting with lowest score player
+    newTurnOrder = [];
+    for(let i = 0; i < players.length; i++) {
+      newTurnOrder.push((lowestScorePlayer + i) % players.length);
+    }
+    
+    logh(`Urutan bermain baru: ${newTurnOrder.map(i => players[i].name).join(' → ')} (berdasarkan skor terendah: ${players[lowestScorePlayer].name})`);
+  }
+  
+  // Broadcast game end to all players if multiplayer
+  if(isMultiplayer && socket && currentRoomId) {
+    const gameEndData = {
+      roundOver: true,
+      players: players.map((p, i) => ({
+        name: p.name,
+        hand: p.hand,
+        melds: p.melds,
+        hasMelded: p.hasMelded,
+        hasNonAceMeld: p.hasNonAceMeld
+      })),
+      scores: pts,
+      totalScores: totalScores,
+      roundNo: roundNo,
+      wildRank: WILD_RANK,
+      closer: info.closer,
+      closeDiscardRank: info.closeDiscardRank,
+      newTurnOrder: newTurnOrder
+    };
+    
+    socket.emit('gameAction', {
+      roomId: currentRoomId,
+      action: 'gameEnd',
+      actionData: gameEndData
+    });
+  }
+  
+  // Show scoreboard locally
+  showScoreboard(pts, info);
+  renderAll();
+  lastUsedDrawnId=null; lastUsedDrawnRank=null;
+}
+
+function showScoreboard(pts, info) {
+  const box=document.getElementById('scoreRows');
+  if (!box) return;
+  
+  // Header tabel utama
+  box.innerHTML='<div class="srow head"><div>Pemain</div><div>Skor Ronde</div><div>Total</div></div>';
+  
+  players.forEach((p,i)=>{
+    const row=document.createElement('div'); row.className='srow';
+    row.innerHTML='<div>'+p.name+(i===info.closer?' <span class="sub" style="color:#16a34a">(menutup)</span>':'')+'</div><div>'+pts[i]+'</div><div>'+totalScores[i]+'</div>';
+    box.appendChild(row);
+    
+    // Tambah detail kartu untuk setiap pemain
+    const detailRow = document.createElement('div');
+    detailRow.className = 'srow detail-row';
+    detailRow.style.cssText = 'background:#f8f9fa; border-top:1px solid #e5e7eb; padding:12px;';
+    
+    const playerDetail = createPlayerDetailHTML(p, i, pts[i]);
+    detailRow.innerHTML = '<div style="grid-column: 1 / -1;">' + playerDetail + '</div>';
+    box.appendChild(detailRow);
+  });
+  
+  const roundInfoEl = document.getElementById('roundInfo');
+  const overlayEl = document.getElementById('overlay');
+  
+  if (roundInfoEl) {
+    roundInfoEl.textContent='Ronde '+roundNo+' • Wild: '+WILD_RANK+' • Pemenang: '+players[info.closer].name;
+  }
+  if (overlayEl) {
+    overlayEl.style.display='flex';
+  }
+}
+
+// Fungsi helper untuk membuat detail HTML setiap pemain
+function createPlayerDetailHTML(player, playerIndex, roundScore) {
+  let html = '<div style="font-size:13px; line-height:1.4;">';
+  
+  // Melds
+  html += '<div style="margin-bottom:8px;"><strong>Melds:</strong></div>';
+  if (player.melds && player.melds.length > 0) {
+    html += '<div style="margin-left:12px; margin-bottom:12px;">';
+    player.melds.forEach((meld, idx) => {
+      const meldCards = meld.cards.map(c => formatCard(c)).join(' ');
+      const meldType = getMeldTypeName(meld);
+      const meldPoints = calculateMeldPoints(meld.cards);
+      html += `<div style="margin-bottom:4px;">• ${meldType}: ${meldCards} <span style="color:#16a34a; font-weight:600;">(${meldPoints} pts)</span></div>`;
+    });
+    html += '</div>';
+  } else {
+    html += '<div style="margin-left:12px; margin-bottom:12px; color:#6b7280;">Tidak ada meld</div>';
+  }
+  
+  // Deadwood
+  const deadwoodCards = getDeadwoodCards(player);
+  const deadwoodPoints = calculateDeadwoodPoints(deadwoodCards);
+  html += '<div style="margin-bottom:8px;"><strong>Deadwood:</strong></div>';
+  if (deadwoodCards.length > 0) {
+    html += '<div style="margin-left:12px; margin-bottom:12px;">';
+    deadwoodCards.forEach(card => {
+      let cardPenalty;
+      if (isWildCard(card)) cardPenalty = 25;
+      else if (card.rank === 'A') cardPenalty = 15;
+      else if (['J', 'Q', 'K'].includes(card.rank)) cardPenalty = 10;
+      else cardPenalty = 5;
+      
+      html += `${formatCard(card)}(-${cardPenalty}) `;
+    });
+    html += `<span style="color:#ef4444; font-weight:600;">Total: -${deadwoodPoints} pts</span></div>`;
+  } else {
+    html += '<div style="margin-left:12px; margin-bottom:12px; color:#16a34a;">Tidak ada deadwood (Perfect!)</div>';
+  }
+  
+  // Total calculation
+  const meldTotal = player.melds ? player.melds.reduce((sum, meld) => sum + calculateMeldPoints(meld.cards), 0) : 0;
+  html += `<div style="border-top:1px solid #d1d5db; padding-top:8px; font-weight:600;">`;
+  html += `Total: ${meldTotal} pts (melds) - ${deadwoodPoints} pts (deadwood) = <span style="color:${roundScore >= 0 ? '#16a34a' : '#ef4444'};">${roundScore} pts</span>`;
+  html += '</div>';
+  
+  html += '</div>';
+  return html;
+}
+
+// Helper functions
+function formatCard(card) {
+  const suitSymbols = {'S':'♠', 'H':'♥', 'D':'♦', 'C':'♣'};
+  const symbol = suitSymbols[card.suit] || card.suit;
+  return `${card.rank}${symbol}`;
+}
+
+function getMeldTypeName(meld) {
+  if (meld.type === 'number-run') return 'Number Run';
+  if (meld.type === 'jqk-run') return 'JQK Run';
+  if (meld.type === 'ace-set') return 'Ace Set';
+  return 'Unknown';
+}
+
+function calculateMeldPoints(cards) {
+  return cards.reduce((sum, card) => {
+    if (card.rank === 'A') return sum + 15;  // As = 15 pts
+    if (['J', 'Q', 'K'].includes(card.rank)) return sum + 10;  // JQK = 10 pts
+    return sum + 5;  // Angka = 5 pts per kartu
+  }, 0);
+}
+
+function getDeadwoodCards(player) {
+  if (!player.hand) return [];
+  
+  // Kartu yang sudah di-meld
+  const meldedCardIds = new Set();
+  if (player.melds) {
+    player.melds.forEach(meld => {
+      meld.cards.forEach(card => meldedCardIds.add(card.id));
+    });
+  }
+  
+  // Kartu yang tersisa (deadwood)
+  return player.hand.filter(card => !meldedCardIds.has(card.id));
+}
+
+function calculateDeadwoodPoints(deadwoodCards) {
+  return deadwoodCards.reduce((sum, card) => {
+    if (isWildCard(card)) return sum + 25;  // Wild = -25 pts (penalty)
+    if (card.rank === 'A') return sum + 15;  // As = -15 pts (penalty)
+    if (['J', 'Q', 'K'].includes(card.rank)) return sum + 10;  // JQK = -10 pts (penalty)
+    return sum + 5;  // Angka = -5 pts per kartu (penalty)
+  }, 0);
+}
+function endRoundPenalty(offender){
+  roundOver=true; 
+  const pts=Array(players.length).fill(0); pts[offender]+=-250;
+  if(totalScores.length!==players.length) totalScores=Array(players.length).fill(0);
+  for(let i=0;i<players.length;i++) totalScores[i]+=pts[i];
+  
+  // Broadcast penalty game end to all players if multiplayer
+  if(isMultiplayer && socket && currentRoomId) {
+    const gameEndData = {
+      roundOver: true,
+      penalty: true,
+      offender: offender,
+      players: players.map((p, i) => ({
+        name: p.name,
+        hand: p.hand,
+        melds: p.melds,
+        hasMelded: p.hasMelded,
+        hasNonAceMeld: p.hasNonAceMeld
+      })),
+      scores: pts,
+      totalScores: totalScores,
+      roundNo: roundNo,
+      wildRank: WILD_RANK
+    };
+    
+    socket.emit('gameAction', {
+      roomId: currentRoomId,
+      action: 'gameEndPenalty',
+      actionData: gameEndData
+    });
+  }
+  
+  // Show penalty scoreboard locally
+  showPenaltyScoreboard(pts, offender);
+  renderAll();
+  lastUsedDrawnId=null; lastUsedDrawnRank=null;
+}
+
+function showPenaltyScoreboard(pts, offender) {
+  const box=document.getElementById('scoreRows');
+  if (!box) return;
+  
+  // Header tabel utama
+  box.innerHTML='<div class="srow head"><div>Pemain</div><div>Skor Ronde</div><div>Total</div></div>';
+  
+  players.forEach((p,i)=>{
+    const row=document.createElement('div'); row.className='srow';
+    row.innerHTML='<div>'+p.name+(i===offender?' <span class="sub" style="color:#ef4444">(buang WILD)</span>':'')+'</div><div>'+pts[i]+'</div><div>'+totalScores[i]+'</div>';
+    box.appendChild(row);
+    
+    // Tambah detail kartu untuk setiap pemain (kecuali yang kena penalty)
+    if (i !== offender) {
+      const detailRow = document.createElement('div');
+      detailRow.className = 'srow detail-row';
+      detailRow.style.cssText = 'background:#f8f9fa; border-top:1px solid #e5e7eb; padding:12px;';
+      
+      const playerDetail = createPlayerDetailHTML(p, i, pts[i]);
+      detailRow.innerHTML = '<div style="grid-column: 1 / -1;">' + playerDetail + '</div>';
+      box.appendChild(detailRow);
+    } else {
+      // Detail khusus untuk pemain yang kena penalty
+      const detailRow = document.createElement('div');
+      detailRow.className = 'srow detail-row';
+      detailRow.style.cssText = 'background:#fef2f2; border-top:1px solid #fecaca; padding:12px;';
+      
+      let html = '<div style="font-size:13px; line-height:1.4; color:#dc2626;">';
+      html += '<div><strong>Penalty: Membuang kartu WILD</strong></div>';
+      html += '<div style="margin-top:8px;">Kartu di tangan dan meld tidak dihitung. Penalty: -250 pts</div>';
+      html += '</div>';
+      
+      detailRow.innerHTML = '<div style="grid-column: 1 / -1;">' + html + '</div>';
+      box.appendChild(detailRow);
+    }
+  });
+  
+  const roundInfoEl = document.getElementById('roundInfo');
+  const overlayEl = document.getElementById('overlay');
+  
+  if (roundInfoEl) {
+    roundInfoEl.textContent='Ronde '+roundNo+' • Wild: '+WILD_RANK+' • Pelanggaran: '+players[offender].name+' membuang WILD';
+  }
+  if (overlayEl) {
+    overlayEl.style.display='flex';
+  }
+}
+
+function endRoundSpecialWildClose(closer){
+  clearTurnTimer();
+  roundOver=true; 
+  
+  // Auto-meld remaining cards for all players
+  for(const p of players){
+    let plan; let guard=0;
+    while((plan=anyMeld(p.hand)) && guard++<10){
+      const ids={}; plan.cards.forEach(c=>ids[c.id]=1);
+      p.hand = p.hand.filter(c=>!ids[c.id]);
+      const meld = (plan.kind==='jqk')?isJQKRun(plan.cards) :(plan.kind==='aces')?isAceSet(plan.cards) :numberRun(plan.cards);
+      if(meld){ p.melds.push(meld); p.hasMelded=true; if(meld.type!=='ace-set') p.hasNonAceMeld=true; }
+    }
+  }
+  
+  // Special scoring for wild card close
+  const pts = Array(players.length).fill(0);
+  
+  // Closer gets +250 points
+  pts[closer] = 250;
+  
+  // Apply -250 penalty to owners of cards used in melds from discard
+  if(usedDrawnForClose.length > 0) {
+    const victims = {};
+    usedDrawnForClose.forEach(ent => { 
+      if(ent.owner != null && ent.owner !== closer) {
+        victims[ent.owner] = 1; 
+      }
+    });
+    
+    for(const v in victims){
+      const victimIdx = parseInt(v, 10);
+      pts[victimIdx] = -250;
+      logh(`${players[victimIdx].name} kena penalti -250 (kartu dipakai untuk menutup dengan wild)`);
+    }
+  }
+  
+  // Update total scores
+  if(totalScores.length !== players.length) totalScores = Array(players.length).fill(0);
+  for(let i = 0; i < players.length; i++) totalScores[i] += pts[i];
+  
+  logh(`${players[closer].name} menutup dengan wild card! Bonus +250 poin`);
+  
+  // Broadcast special wild close to all players if multiplayer
+  if(isMultiplayer && socket && currentRoomId) {
+    const gameEndData = {
+      roundOver: true,
+      specialWildClose: true,
+      players: players.map((p, i) => ({
+        name: p.name,
+        hand: p.hand,
+        melds: p.melds,
+        hasMelded: p.hasMelded,
+        hasNonAceMeld: p.hasNonAceMeld
+      })),
+      scores: pts,
+      totalScores: totalScores,
+      roundNo: roundNo,
+      wildRank: WILD_RANK,
+      closer: closer
+    };
+    
+    socket.emit('gameAction', {
+      roomId: currentRoomId,
+      action: 'gameEndSpecialWild',
+      actionData: gameEndData
+    });
+  }
+  
+  // Show special scoreboard
+  showSpecialWildScoreboard(pts, closer);
+  renderAll();
+  lastUsedDrawnId=null; lastUsedDrawnRank=null;
+}
+
+function showSpecialWildScoreboard(pts, closer) {
+  const box = document.getElementById('scoreRows');
+  if (!box) return;
+  
+  // Clear existing rows except header
+  box.innerHTML = '<div class="srow head"><div>Pemain</div><div>Skor Ronde</div><div>Total</div></div>';
+  
+  players.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'srow';
+    
+    let scoreColor = '#16a34a';
+    if (pts[i] < 0) scoreColor = '#dc2626';
+    else if (pts[i] === 0) scoreColor = '#64748b';
+    
+    let specialNote = '';
+    if (i === closer) {
+      specialNote = ' (Penutup +250)';
+      row.style.backgroundColor = '#f0f9ff';
+    } else if (pts[i] === -250) {
+      specialNote = ' (Penalti -250)';
+      row.style.backgroundColor = '#fef2f2';
+    }
+    
+    row.innerHTML = `
+      <div>${p.name}${specialNote}</div>
+      <div style="color:${scoreColor}">${pts[i] >= 0 ? '+' : ''}${pts[i]}</div>
+      <div style="font-weight:600">${totalScores[i]}</div>
+    `;
+    box.appendChild(row);
+    
+    // Add detail for closer
+    if (i === closer) {
+      const detailRow = document.createElement('div');
+      detailRow.className = 'srow detail-row';
+      detailRow.style.cssText = 'background:#f0f9ff; border-top:1px solid #bfdbfe; padding:12px;';
+      
+      let html = '<div style="font-size:13px; line-height:1.4; color:#1d4ed8;">';
+      html += '<div><strong>Penutupan Khusus: Wild Card Close</strong></div>';
+      html += '<div style="margin-top:8px;">Berhasil menutup setelah ambil discard + meld dengan membuang wild card. Bonus: +250 pts</div>';
+      html += '</div>';
+      
+      detailRow.innerHTML = '<div style="grid-column: 1 / -1;">' + html + '</div>';
+      box.appendChild(detailRow);
+    }
+    
+    // Add detail for penalty victims
+    if (pts[i] === -250 && i !== closer) {
+      const detailRow = document.createElement('div');
+      detailRow.className = 'srow detail-row';
+      detailRow.style.cssText = 'background:#fef2f2; border-top:1px solid #fecaca; padding:12px;';
+      
+      let html = '<div style="font-size:13px; line-height:1.4; color:#dc2626;">';
+      html += '<div><strong>Penalti: Kartu Dipakai untuk Wild Close</strong></div>';
+      html += '<div style="margin-top:8px;">Kartu Anda dipakai oleh penutup untuk meld sebelum menutup dengan wild. Penalti: -250 pts</div>';
+      html += '</div>';
+      
+      detailRow.innerHTML = '<div style="grid-column: 1 / -1;">' + html + '</div>';
+      box.appendChild(detailRow);
+    }
+  });
+  
+  const roundInfoEl = document.getElementById('roundInfo');
+  const overlayEl = document.getElementById('overlay');
+  
+  if (roundInfoEl) {
+    roundInfoEl.textContent = `Ronde ${roundNo} • Wild: ${WILD_RANK} • Penutupan Khusus: ${players[closer].name} menutup dengan Wild Card`;
+  }
+  if (overlayEl) {
+    overlayEl.style.display = 'flex';
+  }
+}
+
+/* BOT */
+function chooseDiscard(hand,hasM){ let pool = hand.filter(c=>!isWildCard(c)); if(pool.length===0) pool=hand.slice(); pool.sort((a,b)=>baseValue(a)-baseValue(b)); for(const c of pool){ if(isWildCard(c)) continue; if(c.rank!=='A' || hasM) return c; } return pool[0]; }
+function botTakeOption(hand){
+  const me=curPl();
+  const t1=discard.slice(-1).map(e=>e.card); const t2=discard.slice(-2).map(e=>e.card); const t3=discard.slice(-3).map(e=>e.card);
+  const opts=[[1,t1],[2,t2],[3,t3]];
+  const handSet=new Set(me.hand.map(c=>c.id));
+  const allowAce=!!me.hasMelded; // Ace set hanya jika sudah pernah meld
+  for(let i=opts.length-1;i>=0;i--){
+    const [n,arr]=opts[i];
+    if(arr.length===n){
+      const reqIds = arr.map(c=>c.id);
+      const pool   = me.hand.concat(arr);
+      // FITUR BARU: Bot juga bisa menggunakan fitur khusus As
+      const specialAceCase = !me.hasMelded && canTakeAceForSpecialCase(me.hand, arr);
+      if(existsNumberRunUsing(reqIds, pool, handSet, allowAce || specialAceCase)) return n;
+    }
+  }
+  return 0;
+}
+function delay(){ const v=document.getElementById('botSpeed').value; const ms=(v==='slow')?600:(v==='fast')?80:(v==='turbo')?0:250; return new Promise(r=>setTimeout(r,ms)); }
+async function botTurn(){
+  const me=curPl(); if(!me||!me.isBot||roundOver) return;
+  if(!hasDrawn){
+    await delay();
+    const t=botTakeOption(me.hand);
+    if(t===0){ if(deck.length){ me.hand.push(deck.shift()); hasDrawn=true; lastDrawFromDiscard=false; if(deck.length===0) deckEndPending=true; logh(me.name+' ambil dari Deck'); } }
+    else{ const slice=discard.slice(discard.length-t); const take=slice.map(e=>e.card); discard=discard.slice(0,discard.length-t); me.hand=me.hand.concat(take); hasDrawn=true; mustUseDiscard=true; lastDrawFromDiscard=true; drawnIds={}; drawnOwnerMap={}; usedDiscardInRun=false; slice.forEach(s=>{ drawnIds[s.card.id]=1; drawnOwnerMap[s.card.id]=s.ownerIndex; }); logh(me.name+' ambil dari Discard '+t); }
+    renderAll(); return botTurn();
+  }
+  let tries=0, maxT=document.getElementById('limit1').checked?1:3;
+  while(tries<maxT){
+    const plan=anyMeld(me.hand); if(!plan) break;
+    if(plan.kind==='number' || plan.kind==='jqk'){ for(const c of plan.cards){ if(drawnIds[c.id]){ usedDiscardInRun=true; lastUsedDrawnId=c.id; lastUsedDrawnRank=c.rank; } } }
+    const ids={}; plan.cards.forEach(c=>ids[c.id]=1);
+    me.hand=me.hand.filter(c=>!ids[c.id]);
+    const meld = (plan.kind==='jqk')?isJQKRun(plan.cards) :(plan.kind==='aces')?isAceSet(plan.cards) :numberRun(plan.cards);
+    if(meld){ me.melds.push(meld); me.hasMelded=true; if(meld.type!=='ace-set') me.hasNonAceMeld=true; }
+    logh(me.name+' MELD: '+plan.kind); renderAll(); tries++;
+  }
+  await delay();
+  if(me.hand.length===0){ endRound({closer:cur}); return; }
+  const card=chooseDiscard(me.hand,me.hasMelded); if(isWildCard(card)){ logh(me.name+' membuang WILD!'); endRoundPenalty(cur); return; }
+  me.hand=me.hand.filter(c=>c.id!==card.id); discard.push({card,ownerIndex:cur}); closingDiscardRank=card.rank; logh(me.name+' buang '+card.rank+card.suit); renderAll(); if(deckEndPending){ deckEndPending=false; endRound({closer:cur, closeDiscardRank:closingDiscardRank}); return; } if(me.hand.length===0) endRound({closer:cur, closeDiscardRank:closingDiscardRank}); else nextTurn();
+}
+function maybeBot(){ const me=curPl(); if(me&&me.isBot&&document.getElementById('autoBot').checked) botTurn(); }
+
+/* Render */
+function renderCardEl(card,clickable){
+  const el=document.createElement('div');
+  
+  // Get suit class for colorful design
+  let suitClass = '';
+  switch(card.suit) {
+    case '♠': suitClass = 'spades'; break;
+    case '♥': suitClass = 'hearts'; break;
+    case '♦': suitClass = 'diamonds'; break;
+    case '♣': suitClass = 'clubs'; break;
+  }
+  
+  el.className = `card ${suitClass}${selected[card.id] ? ' sel' : ''}`;
+  el.draggable = clickable; 
+  el.dataset.id = card.id;
+  
+  // Create rank and suit elements separately for better styling
+  const rankEl = document.createElement('span');
+  rankEl.textContent = card.rank;
+  rankEl.className = 'rank';
+  
+  const suitEl = document.createElement('span');
+  suitEl.textContent = card.suit;
+  suitEl.className = 'suit';
+  
+  el.appendChild(rankEl);
+  el.appendChild(suitEl);
+  
+  if(isWildCard(card)){ 
+    const tag=document.createElement('div'); 
+    tag.className='wildTag'; 
+    tag.textContent='WILD'; 
+    el.appendChild(tag); 
+  }
+  if(card.isWildSub){ 
+    const b=document.createElement('div'); 
+    b.className='badge'; 
+    b.textContent='WILD→'+card.substitutedTo; 
+    el.appendChild(b); 
+  }
+  if(clickable){
+    el.addEventListener('click',()=>{ if(selected[card.id]) delete selected[card.id]; else selected[card.id]=1; renderHand(); });
+    el.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain', String(card.id)); });
+  }
+  return el;
+}
+function renderDiscardCard(card,widthPx){
+  const el=renderCardEl(card,false);
+  el.style.minWidth=widthPx+'px';
+  el.style.maxWidth=widthPx+'px';
+  return el;
+}
+function renderPlayers(){
+  const box=document.getElementById('players'); box.innerHTML='';
+  players.forEach((p,idx)=>{
+    const div=document.createElement('div'); 
+    div.className='player'+(idx===cur?' active':'');
+    
+    // Player header
+    const header = document.createElement('div');
+    header.style.cssText = 'margin-bottom:8px';
+    header.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <div style="font-weight:700;font-size:15px;color:var(--gray-900)">${p.name}</div>
+        ${p.isBot ? '<span style="padding:2px 8px;background:var(--primary);color:white;border-radius:12px;font-size:10px;font-weight:700">BOT</span>' : ''}
+        ${idx===cur ? '<span style="padding:2px 8px;background:var(--success);color:white;border-radius:12px;font-size:10px;font-weight:700">GILIRAN</span>' : ''}
+      </div>
+      <div style="display:flex;gap:12px;font-size:13px;color:var(--gray-600)">
+        <span>🃏 ${p.hand.length} kartu</span>
+        <span>📋 ${p.melds.length} meld</span>
+        <span>${p.hasMelded ? '✓' : '○'} Meld</span>
+      </div>
+    `;
+    div.appendChild(header);
+    
+    // Player melds
+    p.melds.forEach(mm=>{
+      const c=document.createElement('div'); 
+      c.className='meld';
+      c.style.cssText = 'margin-top:8px';
+      
+      const t=document.createElement('div');
+      t.style.cssText = 'font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:6px';
+      t.textContent=(mm.type==='number-run'?'📊 Run Angka':mm.type==='jqk-run'?'👑 Run JQK':'🎯 Set As')+(mm.suit?(' • '+mm.suit):'');
+      c.appendChild(t);
+      
+      const wrap=document.createElement('div'); 
+      wrap.className='cards';
+      wrap.style.cssText = 'gap:4px';
+      mm.cards.forEach(k=>{
+        const cardEl = renderCardEl(k,false);
+        cardEl.style.cssText = 'width:50px;height:70px;padding:6px;font-size:12px';
+        cardEl.querySelector('.rank').style.fontSize = '11px';
+        cardEl.querySelector('.suit').style.fontSize = '18px';
+        wrap.appendChild(cardEl);
+      });
+      c.appendChild(wrap); 
+      div.appendChild(c);
+    });
+    box.appendChild(div);
+  });
+}
+function renderStock(){
+  document.getElementById('deckCount').textContent=String(deck.length);
+  const strip=document.getElementById('discardStrip'); strip.innerHTML='';
+  const ctl=document.getElementById('discardCtl'); ctl.innerHTML='';
+  const lastN = Math.min(7, discard.length);
+  const cards = discard.slice(discard.length - lastN).map(e => e.card).reverse(); // BARU -> lama (kartu baru di kiri)
+  const per = 76;
+  const totalCols = Math.max(5, cards.length); // minimal 5 kolom
+  strip.style.gridTemplateColumns = 'repeat(' + totalCols + ', ' + per + 'px)';
+  ctl.style.gridTemplateColumns   = 'repeat(' + totalCols + ', ' + per + 'px)';
+  
+  // ATURAN BARU: Maksimal kartu yang boleh diambil berdasarkan jumlah pemain
+  const maxTakeableCards = getMaxTakeableCards();
+  
+  // Render kartu (kartu BARU di KIRI)
+  for(let i=0;i<cards.length;i++){
+    const c = cards[i];
+    const slotTop=document.createElement('div'); slotTop.className='slot';
+    slotTop.appendChild(renderDiscardCard(c, per));
+    strip.appendChild(slotTop);
+    const slot=document.createElement('div'); slot.className='slot';
+    
+    // Button "Ambil" hanya untuk kartu yang diizinkan berdasarkan jumlah pemain
+    if(i < maxTakeableCards){
+      const n = i + 1; // 1/2/3 kartu dari atas
+      const b=document.createElement('button'); b.className='btn amber min'; b.textContent='Ambil ' + n;
+      b.onclick=()=>takeDiscard(n);
+      slot.appendChild(b);
+    }
+    ctl.appendChild(slot);
+  }
+  
+  // Placeholder di kanan agar selalu minimal 5 kolom
+  const pads = Math.max(0, totalCols - cards.length);
+  for(let i=0;i<pads;i++){
+    const ph = document.createElement('div'); ph.className='slot ph'; strip.appendChild(ph);
+    const ph2= document.createElement('div'); ph2.className='slot ph'; ctl.appendChild(ph2);
+  }
+  
+  // Stock habis: akhiri ronde otomatis dengan perhitungan deadwood+melt
+  if(deck.length===0 && !roundOver){ /* tunggu pemain yang mengambil kartu terakhir membuang dulu */ }
+}
+
+// Fungsi baru: Tentukan maksimal kartu discard yang boleh diambil
+function getMaxTakeableCards() {
+  const numPlayers = players.length;
+  switch(numPlayers) {
+    case 2: return 1; // 2 pemain: hanya 1 kartu teratas
+    case 3: return 2; // 3 pemain: maksimal 2 kartu teratas  
+    case 4: return 3; // 4 pemain: maksimal 3 kartu teratas
+    default: return 1; // fallback
+  }
+}
+function renderHand(){
+  const playerIndex = isMultiplayer ? myPlayerIndex : HUMAN_IDX;
+  const me=players[playerIndex]; if(!me) return;
+  const handBox=document.getElementById('hand'); handBox.innerHTML='';
+  const clickable = isMultiplayer ? (cur===myPlayerIndex) : (cur===HUMAN_IDX);
+  me.hand.forEach(c=>handBox.appendChild(renderCardEl(c,clickable)));
+  document.getElementById('handTitle').textContent='Tangan '+me.name;
+  document.getElementById('btnDiscard').disabled=roundOver||!clickable;
+  
+  if(isMultiplayer) {
+    if(cur !== myPlayerIndex) {
+      const currentPlayerName = players[cur] ? players[cur].name : 'Pemain';
+      document.getElementById('hint').textContent = `Menunggu ${currentPlayerName}...`;
+    } else {
+      document.getElementById('hint').textContent = '';
+    }
+  } else {
+  document.getElementById('hint').textContent=(cur!==HUMAN_IDX)?'Menunggu BOT...':'';
+  }
+}
+function renderWildInfo(){
+  const txt=document.getElementById('wildTxt'); txt.textContent='Semua '+WILD_RANK+' adalah WILD (♠♥♦♣)';
+  const box=document.getElementById('wildSample'); box.innerHTML='';
+  for(const s of SUITS) box.appendChild(renderCardEl({id:-1,rank:WILD_RANK,suit:s},false));
+}
+function renderAll(){ renderPlayers(); renderStock(); renderHand(); renderWildInfo(); setHint(''); }
+window.addEventListener('resize', ()=>{ if(document.getElementById('game').style.display!=='none') renderStock(); });
+
+/* Game Loop */
+// Multiplayer game start is handled by startMultiplayerGame function
+
+/* Bindings */
+window.addEventListener('DOMContentLoaded',()=>{
+  // Load saved data first
+  loadSavedData();
+  
+  // Show reconnect info if available
+  if (currentRoomId && savedPlayerName) {
+    const statusEl = document.getElementById('statusText');
+    const reconnectBtn = document.getElementById('reconnectBtn');
+    const playerNameInput = document.getElementById('playerNameInput');
+    const roomIdInput = document.getElementById('roomIdInput');
+    
+    if (statusEl) statusEl.textContent = `Mencoba reconnect ke room ${currentRoomId}...`;
+    if (reconnectBtn) reconnectBtn.style.display = 'block';
+    if (playerNameInput) playerNameInput.value = savedPlayerName;
+    if (roomIdInput) roomIdInput.value = currentRoomId;
+  }
+  
+  // Initialize socket connection
+  setTimeout(() => {
+    initSocket();
+  }, 100); // Small delay to ensure DOM is fully loaded
+  
+  // Multiplayer UI event handlers
+  const createRoomBtn = document.getElementById('createRoomBtn');
+  if (createRoomBtn) {
+    createRoomBtn.addEventListener('click', () => {
+      const playerNameInput = document.getElementById('playerNameInput');
+      if (!playerNameInput) return;
+      
+      const playerName = playerNameInput.value.trim();
+      if (!playerName) {
+        alert('Masukkan nama Anda terlebih dahulu');
+        return;
+      }
+      if (!socket) {
+        alert('Koneksi ke server belum tersedia');
+        return;
+      }
+      savedPlayerName = playerName; // Save for reconnection
+      localStorage.setItem('savedPlayerName', playerName);
+      socket.emit('createRoom', { playerName: playerName });
+    });
+  }
+  
+  const joinRoomBtn = document.getElementById('joinRoomBtn');
+  if (joinRoomBtn) {
+    joinRoomBtn.addEventListener('click', () => {
+      const playerNameInput = document.getElementById('playerNameInput');
+      const roomIdInput = document.getElementById('roomIdInput');
+      
+      if (!playerNameInput || !roomIdInput) return;
+      
+      const playerName = playerNameInput.value.trim();
+      const roomId = roomIdInput.value.trim().toUpperCase();
+      
+      if (!playerName) {
+        alert('Masukkan nama Anda terlebih dahulu');
+        return;
+      }
+      if (!roomId) {
+        alert('Masukkan Room ID');
+        return;
+      }
+      if (!socket) {
+        alert('Koneksi ke server belum tersedia');
+        return;
+      }
+      savedPlayerName = playerName; // Save for reconnection
+      localStorage.setItem('savedPlayerName', playerName);
+      socket.emit('joinRoom', { playerName: playerName, roomId: roomId });
+    });
+  }
+  
+  const reconnectBtn = document.getElementById('reconnectBtn');
+  if (reconnectBtn) {
+    reconnectBtn.addEventListener('click', () => {
+      if (!socket) {
+        alert('Koneksi ke server belum tersedia');
+        return;
+      }
+      if (!currentRoomId || !savedPlayerName) {
+        alert('Tidak ada data reconnect tersimpan');
+        return;
+      }
+      
+      console.log('Manual reconnect attempt');
+      socket.emit('rejoinRoom', { 
+        roomId: currentRoomId, 
+        playerName: savedPlayerName,
+        gameState: savedGameState
+      });
+    });
+  }
+  
+  const readyBtn = document.getElementById('readyBtn');
+  if (readyBtn) {
+    readyBtn.addEventListener('click', () => {
+      if (!socket || !currentRoomId) return;
+      isReady = !isReady;
+      socket.emit('toggleReady', { roomId: currentRoomId });
+    });
+  }
+  
+  const startGameBtn = document.getElementById('startGameBtn');
+  if (startGameBtn) {
+    startGameBtn.addEventListener('click', () => {
+      if (!socket || !currentRoomId || !roomPlayers.length) return;
+      
+      const numPlayers = roomPlayers.length;
+      const wildRank = RANKS[Math.floor(Math.random()*RANKS.length)];
+      
+      // Create initial game state
+      const initialDeck = shuffle(mkDeck());
+      const gameState = {
+        wildRank: wildRank,
+        deck: initialDeck,
+        discard: [],
+        currentPlayer: 0,
+        numPlayers: numPlayers,
+        playerHands: []
+      };
+      
+      // Deal initial cards
+      const init = (numPlayers===2?8:(numPlayers===3?7:6));
+      for(let i=0; i<numPlayers; i++) {
+        gameState.playerHands[i] = [];
+      }
+      for(let r=0; r<init; r++) {
+        for(let p=0; p<numPlayers; p++) {
+          gameState.playerHands[p].push(gameState.deck.shift());
+        }
+      }
+      
+      socket.emit('startGame', { 
+        roomId: currentRoomId, 
+        gameState: gameState 
+      });
+    });
+  }
+  
+  const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+  if (leaveRoomBtn) {
+    leaveRoomBtn.addEventListener('click', () => {
+      if (socket) {
+        socket.disconnect();
+        socket.connect();
+      }
+      showMainMenu();
+    });
+  }
+  
+  const sendChatBtn = document.getElementById('sendChatBtn');
+  if (sendChatBtn) {
+    sendChatBtn.addEventListener('click', () => {
+      const input = document.getElementById('chatInput');
+      if (!input || !socket || !currentRoomId) return;
+      
+      const message = input.value.trim();
+      if (message) {
+        socket.emit('chatMessage', { 
+          roomId: currentRoomId, 
+          message: message 
+        });
+        input.value = '';
+      }
+    });
+  }
+  
+  const chatInput = document.getElementById('chatInput');
+  if (chatInput) {
+    chatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        const sendBtn = document.getElementById('sendChatBtn');
+        if (sendBtn) sendBtn.click();
+      }
+    });
+  }
+  
+  // Game action handlers
+  const btnDrawDeck = document.getElementById('btnDrawDeck');
+  const btnRunNum = document.getElementById('btnRunNum');
+  const btnRunJQK = document.getElementById('btnRunJQK');
+  const btnSetA = document.getElementById('btnSetA');
+  const btnDiscard = document.getElementById('btnDiscard');
+  const btnResetSel = document.getElementById('btnResetSel');
+  
+  if (btnDrawDeck) btnDrawDeck.onclick = drawDeck;
+  if (btnRunNum) btnRunNum.onclick = () => tryMeld('number');
+  if (btnRunJQK) btnRunJQK.onclick = () => tryMeld('jqk');
+  if (btnSetA) btnSetA.onclick = () => tryMeld('aces');
+  if (btnDiscard) btnDiscard.onclick = discardSel;
+  if (btnResetSel) btnResetSel.onclick = () => {selected={}; renderHand();};
+  const btnSortSuit = document.getElementById('btnSortSuit');
+  const btnSortRank = document.getElementById('btnSortRank');
+  
+  if (btnSortSuit) {
+    btnSortSuit.onclick = () => {
+      const playerIndex = isMultiplayer ? myPlayerIndex : HUMAN_IDX;
+      const me = players[playerIndex]; 
+      const order = ['♠','♥','♦','♣'];
+      if (!me || !me.hand) return;
+      me.hand.sort((a,b) => order.indexOf(a.suit) - order.indexOf(b.suit) || (r2n(a.rank) - r2n(b.rank)));
+    renderHand();
+  };
+  }
+  
+  if (btnSortRank) {
+    btnSortRank.onclick = () => {
+      const playerIndex = isMultiplayer ? myPlayerIndex : HUMAN_IDX;
+      const me = players[playerIndex]; 
+      if (!me || !me.hand) return;
+      me.hand.sort((a,b) => (r2n(a.rank) - r2n(b.rank)) || a.suit.localeCompare(b.suit));
+    renderHand();
+  };
+  }
+  
+  const handEl = document.getElementById('hand');
+  if (handEl) {
+    handEl.addEventListener('dragover', e => e.preventDefault());
+    handEl.addEventListener('drop', e => {
+      e.preventDefault(); 
+      const playerIndex = isMultiplayer ? myPlayerIndex : HUMAN_IDX;
+      if (isMultiplayer && cur !== myPlayerIndex) return;
+      if (!isMultiplayer && cur !== HUMAN_IDX) return;
+      
+      const id = +e.dataTransfer.getData('text/plain'); 
+      const me = players[playerIndex];
+      if (!me || !me.hand) return;
+      
+      const i = me.hand.findIndex(c => c.id === id); 
+      if (i < 0) return;
+      
+      const rects = [...handEl.children].map(ch => ch.getBoundingClientRect());
+      const x = e.clientX; 
+      let target = me.hand.length - 1;
+      
+      for (let t = 0; t < rects.length; t++) {
+        if (x < rects[t].left + rects[t].width / 2) { 
+          target = t; 
+          break; 
+        }
+      }
+      
+      const card = me.hand.splice(i, 1)[0]; 
+      me.hand.splice(target, 0, card); 
+      renderHand();
+    });
+  }
+  
+  const btnNextRound = document.getElementById('btnNextRound');
+  const btnResetSeries = document.getElementById('btnResetSeries');
+  
+  if (btnNextRound) {
+    btnNextRound.addEventListener('click', () => {
+      const overlay = document.getElementById('overlay');
+      if (overlay) overlay.style.display = 'none'; 
+      roundNo++; 
+      if (isMultiplayer) {
+        // In multiplayer, host should restart the game
+        showRoomLobby();
+      } else {
+        // Single player mode (not implemented in this version)
+      }
+    });
+  }
+  
+  if (btnResetSeries) {
+    btnResetSeries.addEventListener('click', () => {
+      totalScores = []; 
+      roundNo = 1;
+      const overlay = document.getElementById('overlay');
+      if (overlay) overlay.style.display = 'none';
+      if (isMultiplayer) {
+        showRoomLobby();
+      } else {
+        showMainMenu();
+      }
+    });
+  }
+  
+  // Sound settings event listener
+  const soundEnabled = document.getElementById('soundEnabled');
+  if (soundEnabled) {
+    soundEnabled.addEventListener('change', () => {
+      // Save preference to localStorage
+      localStorage.setItem('soundEnabled', soundEnabled.checked);
+    });
+    
+    // Load saved preference
+    const savedSoundEnabled = localStorage.getItem('soundEnabled');
+    if (savedSoundEnabled !== null) {
+      soundEnabled.checked = savedSoundEnabled === 'true';
+    }
+  }
+});
+})();</script>
+</body>
+</html>

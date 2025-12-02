@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Test Fitur Khusus As</title>
+<style>
+  body { font-family: system-ui; padding: 20px; max-width: 800px; margin: 0 auto; }
+  .test-case { border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin: 16px 0; background: #f9fafb; }
+  .test-case h3 { margin-top: 0; color: #1f2937; }
+  .result { padding: 8px; border-radius: 4px; margin-top: 8px; font-weight: bold; }
+  .pass { background: #d1fae5; color: #065f46; }
+  .fail { background: #fee2e2; color: #991b1b; }
+  .info { background: #dbeafe; color: #1e40af; padding: 12px; border-radius: 8px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<h1>Test Fitur Khusus As</h1>
+<div class="info">
+  <strong>Fitur yang ditest:</strong> Jika belum pernah meld, punya 3 As di tangan, dan ada As di Discard = BOLEH langsung diambil untuk Set As!
+</div>
+
+<div id="test-results"></div>
+
+<script>
+// Fungsi helper dari game
+function canTakeAceForSpecialCase(hand, takenCards) {
+  const acesInHand = hand.filter(c => c.rank === 'A').length;
+  const hasAceInTaken = takenCards.some(c => c.rank === 'A');
+  
+  if (acesInHand >= 3 && hasAceInTaken) {
+    return true;
+  }
+  
+  return false;
+}
+
+// Test cases
+const tests = [
+  {
+    name: "Test 1: Punya 3 As di tangan + ambil As dari discard",
+    hand: [
+      {id: 1, rank: 'A', suit: '♠'},
+      {id: 2, rank: 'A', suit: '♥'},
+      {id: 3, rank: 'A', suit: '♦'},
+      {id: 4, rank: '5', suit: '♣'}
+    ],
+    taken: [{id: 5, rank: 'A', suit: '♣'}],
+    expected: true,
+    description: "Harus BOLEH karena punya 3 As dan ambil As"
+  },
+  {
+    name: "Test 2: Punya 2 As di tangan + ambil As dari discard",
+    hand: [
+      {id: 1, rank: 'A', suit: '♠'},
+      {id: 2, rank: 'A', suit: '♥'},
+      {id: 3, rank: '5', suit: '♦'},
+      {id: 4, rank: '6', suit: '♣'}
+    ],
+    taken: [{id: 5, rank: 'A', suit: '♣'}],
+    expected: false,
+    description: "Harus TIDAK BOLEH karena hanya punya 2 As"
+  },
+  {
+    name: "Test 3: Punya 3 As di tangan + ambil kartu bukan As",
+    hand: [
+      {id: 1, rank: 'A', suit: '♠'},
+      {id: 2, rank: 'A', suit: '♥'},
+      {id: 3, rank: 'A', suit: '♦'},
+      {id: 4, rank: '5', suit: '♣'}
+    ],
+    taken: [{id: 5, rank: '7', suit: '♣'}],
+    expected: false,
+    description: "Harus TIDAK BOLEH karena tidak ambil As"
+  },
+  {
+    name: "Test 4: Punya 4 As di tangan + ambil As dari discard",
+    hand: [
+      {id: 1, rank: 'A', suit: '♠'},
+      {id: 2, rank: 'A', suit: '♥'},
+      {id: 3, rank: 'A', suit: '♦'},
+      {id: 4, rank: 'A', suit: '♣'}
+    ],
+    taken: [{id: 5, rank: 'A', suit: '♠'}],
+    expected: true,
+    description: "Harus BOLEH karena punya 4 As (lebih dari 3) dan ambil As"
+  },
+  {
+    name: "Test 5: Punya 3 As + ambil 2 kartu (salah satunya As)",
+    hand: [
+      {id: 1, rank: 'A', suit: '♠'},
+      {id: 2, rank: 'A', suit: '♥'},
+      {id: 3, rank: 'A', suit: '♦'},
+      {id: 4, rank: '5', suit: '♣'}
+    ],
+    taken: [
+      {id: 5, rank: 'A', suit: '♣'},
+      {id: 6, rank: '7', suit: '♠'}
+    ],
+    expected: true,
+    description: "Harus BOLEH karena punya 3 As dan salah satu kartu yang diambil adalah As"
+  }
+];
+
+// Run tests
+const resultsDiv = document.getElementById('test-results');
+let passCount = 0;
+let failCount = 0;
+
+tests.forEach(test => {
+  const result = canTakeAceForSpecialCase(test.hand, test.taken);
+  const passed = result === test.expected;
+  
+  if (passed) passCount++;
+  else failCount++;
+  
+  const testDiv = document.createElement('div');
+  testDiv.className = 'test-case';
+  testDiv.innerHTML = `
+    <h3>${test.name}</h3>
+    <p><strong>Deskripsi:</strong> ${test.description}</p>
+    <p><strong>Kartu di tangan:</strong> ${test.hand.map(c => c.rank + c.suit).join(', ')}</p>
+    <p><strong>Kartu diambil:</strong> ${test.taken.map(c => c.rank + c.suit).join(', ')}</p>
+    <p><strong>Expected:</strong> ${test.expected ? 'BOLEH' : 'TIDAK BOLEH'}</p>
+    <p><strong>Actual:</strong> ${result ? 'BOLEH' : 'TIDAK BOLEH'}</p>
+    <div class="result ${passed ? 'pass' : 'fail'}">
+      ${passed ? '✓ PASS' : '✗ FAIL'}
+    </div>
+  `;
+  resultsDiv.appendChild(testDiv);
+});
+
+// Summary
+const summaryDiv = document.createElement('div');
+summaryDiv.className = 'test-case';
+summaryDiv.style.background = passCount === tests.length ? '#d1fae5' : '#fef3c7';
+summaryDiv.innerHTML = `
+  <h3>Summary</h3>
+  <p><strong>Total Tests:</strong> ${tests.length}</p>
+  <p><strong>Passed:</strong> ${passCount}</p>
+  <p><strong>Failed:</strong> ${failCount}</p>
+  <p><strong>Success Rate:</strong> ${Math.round(passCount / tests.length * 100)}%</p>
+`;
+resultsDiv.appendChild(summaryDiv);
+</script>
+</body>
+</html>
